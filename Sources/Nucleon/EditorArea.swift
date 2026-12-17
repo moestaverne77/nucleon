@@ -32,6 +32,12 @@ struct PaneTreeView: View {
     }
 }
 
+/// Linker Einzug für Tab-Leiste und Statusleiste: beginnt dort, wo der Text beginnt
+/// (Breite der Zeilennummern-Spalte plus Textrand). Ohne Zeilennummern bleibt ein kleiner Rand.
+private func textColumnInset(showsLineNumbers: Bool, fontSize: Double) -> CGFloat {
+    showsLineNumbers ? CGFloat(3) * CGFloat(fontSize * 0.62) + 22 + 8 : 12
+}
+
 struct PaneView: View {
     @Environment(Workspace.self) private var workspace
     let pane: Pane
@@ -71,6 +77,8 @@ struct PaneView: View {
 private struct TabStrip: View {
     let pane: Pane
     let paneIsFocused: Bool
+    @AppStorage("showLineNumbers") private var showLineNumbers = true
+    @AppStorage("editorFontSize") private var fontSize = 13.0
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -79,8 +87,11 @@ private struct TabStrip: View {
                     TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
                 }
             }
+            // Der erste Tab-Name beginnt in der Textspalte; der Tab-Hintergrund beginnt 12 pt davor.
+            .padding(.leading, max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 12, 0))
         }
         .frame(height: 30)
+        .clipped()
     }
 }
 
@@ -115,7 +126,7 @@ private struct TabItem: View {
             .accessibilityLabel("\(doc.name) schließen")
         }
         .padding(.horizontal, 12)
-        .frame(maxHeight: .infinity)
+        .frame(height: 30)
         .background(isActive ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)) // Zustand, kein Container
         .onHover { hovering = $0 }
     }
@@ -126,6 +137,8 @@ private struct StatusBar: View {
     @Environment(Workspace.self) private var workspace
     let pane: Pane
     let document: Document
+    @AppStorage("showLineNumbers") private var showLineNumbers = true
+    @AppStorage("editorFontSize") private var fontSize = 13.0
 
     private var language: String {
         SyntaxHighlighter.languageName(forExtension: document.url?.pathExtension ?? "")
@@ -154,7 +167,8 @@ private struct StatusBar: View {
         }
         .font(.caption)
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
+        .padding(.leading, textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize))
+        .padding(.trailing, 12)
         .frame(height: 22)
     }
 }
