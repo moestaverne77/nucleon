@@ -13,7 +13,15 @@ cd nucleon
 swift run
 ```
 
-Für eine echte App mit Bundle: in Xcode „macOS App (SwiftUI)“ anlegen und die Dateien aus `Sources/Nucleon` hineinziehen.
+Für eine echte App mit Bundle, Icon und „Öffnen mit“:
+
+```bash
+scripts/make_xcodeproj.sh
+```
+
+Das Skript installiert bei Bedarf XcodeGen (Homebrew), erzeugt `Nucleon.xcodeproj` aus `project.yml` und öffnet es.
+In Xcode: Target *Nucleon* → *Signing & Capabilities* → dein Team wählen, dann ⌘R. Mit *Product → Archive* entsteht eine `.app`, die du nach `/Programme` ziehst.
+Das Projekt wird nicht eingecheckt; Änderungen an Einstellungen gehören in `project.yml`.
 
 ## Tastenkürzel
 
@@ -46,13 +54,13 @@ Developer-Menü, Neues Fenster, Konfigurations-Dateien (Config, Init Script, Key
 
 - **In der App:** Jede Datei öffnet sich, auch Binärdateien und unbekannte Endungen. Die Kodierung wird erkannt (UTF-8, UTF-16 mit BOM, sonst Latin-1 als verlustfreier Byte-Fallback). Gespeichert wird in derselben Kodierung, die Datei wird also nicht verfälscht. Über 200 MB wird nicht geöffnet.
 - **Drag & Drop** auf das Fenster oder das Dock-Icon, `open -a Nucleon <datei>` und ⌘O.
-- **Finder „Öffnen mit“** funktioniert nur in einer gebauten App mit Bundle, nicht bei `swift run`. Trage in Xcode beim Target unter *Info → Document Types* die Typen aus `Resources/Info-Document-Types.plist` ein (`public.data`, `public.item`, `public.text`, `public.folder`, Rolle *Editor*, Rang *Alternate*). Danach erscheint Nucleon im Finder bei jeder Datei.
+- **Finder „Öffnen mit“** funktioniert nur in einer gebauten App mit Bundle, nicht bei `swift run`. Das Xcode-Projekt aus `project.yml` bringt die Dokumenttypen schon mit (`public.data`, `public.item`, `public.text`, `public.folder`, Rolle *Editor*, Rang *Alternate*). Nach dem ersten Start der gebauten App erscheint Nucleon im Finder bei jeder Datei.
 - Das Setzen als Standard-App für eine Endung machst du im Finder: Datei wählen → ⌘I → *Öffnen mit* → *Alle ändern …*.
 
 ## App-Icon
 
 `Sources/Nucleon/AppIcon.swift` zeichnet das Icon zur Laufzeit (Dock bei `swift run`).
-Für Xcode: `python3 scripts/make_icon.py` erzeugt `Assets/AppIcon.png` (1024 px). Das ziehst du in den Asset-Katalog unter *AppIcon*.
+Das Xcode-Projekt nutzt den fertigen Asset-Katalog `Assets/Assets.xcassets`. Neu erzeugen: `python3 scripts/make_icon.py` (braucht Pillow) und die Größen im Katalog ersetzen.
 
 ## Design-Audit (Format der Regeln)
 

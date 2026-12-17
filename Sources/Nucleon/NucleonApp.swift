@@ -5,7 +5,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Nötig, wenn die App per `swift run` ohne App-Bundle gestartet wird.
         NSApp.setActivationPolicy(.regular)
-        NSApp.applicationIconImage = AppIcon.image()
+        // Als gebaute App liefert der Asset-Katalog das Icon; nur ohne Bundle (swift run) zeichnen wir es selbst.
+        if !Bundle.main.bundlePath.hasSuffix(".app") { NSApp.applicationIconImage = AppIcon.image() }
         NSApp.activate(ignoringOtherApps: true)
     }
     /// Finder „Öffnen mit“, Drop auf das Dock-Icon, `open -a Nucleon datei`.

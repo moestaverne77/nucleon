@@ -1,0 +1,57 @@
+# XcodeGen-Spezifikation. `scripts/make_xcodeproj.sh` erzeugt daraus Nucleon.xcodeproj.
+name: Nucleon
+
+options:
+  bundleIdPrefix: io.github.moestaverne77
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Automatic
+    # Eigene Team-ID eintragen (Xcode → Signing & Capabilities) oder hier setzen:
+    # DEVELOPMENT_TEAM: ABCDE12345
+
+targets:
+  Nucleon:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Nucleon
+      - path: Assets/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_NAME: Nucleon
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.moestaverne77.nucleon
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Kein App-Sandbox-Entitlement: ein Editor muss beliebige Dateien lesen und schreiben dürfen.
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Nucleon
+        LSApplicationCategoryType: public.app-category.developer-tools
+        NSHumanReadableCopyright: "MIT"
+        # „Öffnen mit“ für beliebige Dateien und Ordner (Rang Alternate = wird nicht ungefragt Standard).
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Beliebige Datei
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.data
+              - public.content
+              - public.item
+              - public.text
+              - public.plain-text
+              - public.source-code
+          - CFBundleTypeName: Ordner
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.folder
