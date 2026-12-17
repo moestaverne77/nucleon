@@ -134,7 +134,7 @@ struct EditorTextView: NSViewRepresentable {
         init(_ document: Document, pane: Pane) {
             self.document = document
             self.pane = pane
-            if let syntax = SyntaxHighlighter.syntax(forExtension: document.url?.pathExtension ?? "") {
+            if let syntax = SyntaxHighlighter.syntax(forExtension: document.syntaxExtension) {
                 rules = SyntaxHighlighter.rules(for: syntax)
             } else {
                 rules = []

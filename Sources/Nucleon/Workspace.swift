@@ -346,6 +346,40 @@ final class Workspace {
         return true
     }
 
+    /// Markdown-Vorschau neben dem Editor ein- oder ausschalten.
+    func toggleMarkdownPreview() {
+        let pane = focusedPane
+        if pane.showsPreview { pane.showsPreview = false; return }
+        guard let doc = pane.active else { return }
+        let preview = Pane()
+        preview.documents = [doc]
+        preview.activeID = doc.id
+        preview.showsPreview = true
+        layout = layout.splitting(pane.id, orientation: .sideBySide, newPane: preview, before: false)
+        focusedPaneID = pane.id          // Tastatur bleibt im Editor
+    }
+
+    /// Öffnet die Datei auf GitHub (oder kopiert den Link), an der Zeile des Cursors.
+    func openOnGitHub(copyOnly: Bool) {
+        guard let url = active?.url else { return }
+        let line = focusedPane.cursor.line
+        DispatchQueue.global(qos: .userInitiated).async {
+            let link = GitDiff.githubURL(for: url, line: line)
+            DispatchQueue.main.async {
+                guard let link else {
+                    self.errorMessage = "Für diese Datei wurde kein GitHub-Repository gefunden."
+                    return
+                }
+                if copyOnly {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(link.absoluteString, forType: .string)
+                } else {
+                    NSWorkspace.shared.open(link)
+                }
+            }
+        }
+    }
+
     func closePane() {
         guard panes.count > 1 else { return }
         let pane = focusedPane
@@ -536,6 +570,6 @@ extension Workspace {
 }
 
 enum PaletteMode: String, Identifiable {
-    case files, commands, line, projectSearch
+    case files, commands, line, projectSearch, symbols
     var id: String { rawValue }
 }

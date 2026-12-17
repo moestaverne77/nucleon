@@ -83,7 +83,7 @@ struct NucleonCommands: Commands {
     }
 
     private var commentPrefix: String? {
-        let ext = workspace?.active?.url?.pathExtension ?? ""
+        let ext = workspace?.active?.syntaxExtension ?? ""
         return SyntaxHighlighter.syntax(forExtension: ext)?.lineComment
     }
 
@@ -136,6 +136,10 @@ struct NucleonCommands: Commands {
         CommandGroup(after: .pasteboard) {
             Button("Pfad kopieren") { EditorActions.copyPath(workspace?.active?.url) }
                 .disabled(workspace?.active?.url == nil)
+            Button("Auf GitHub öffnen") { run { $0.openOnGitHub(copyOnly: false) } }
+                .disabled(workspace?.active?.url == nil)
+            Button("GitHub-Link kopieren") { run { $0.openOnGitHub(copyOnly: true) } }
+                .disabled(workspace?.active?.url == nil)
             Divider()
             Button("Wort vervollständigen") { EditorActions.send(#selector(NSResponder.complete(_:))) }
                 .keyboardShortcut(.escape, modifiers: .option)
@@ -179,6 +183,9 @@ struct NucleonCommands: Commands {
             }
             .keyboardShortcut("i", modifiers: [.command, .option])
             Divider()
+            Button("Markdown-Vorschau") { run { $0.toggleMarkdownPreview() } }
+                .keyboardShortcut("m", modifiers: [.control, .shift])
+                .disabled(workspace?.active == nil)
             Menu("Bereiche") {
                 // Tab wandert in den neuen Bereich (bei nur einem Tab: Kopie).
                 Button("Nach oben teilen") { run { $0.split(.up) } }
@@ -274,6 +281,8 @@ struct NucleonCommands: Commands {
             Divider()
             Button("Gehe zu Zeile …") { run { $0.palette = .line } }
                 .keyboardShortcut("g", modifiers: .control)
+            Button("Gehe zu Symbol …") { run { $0.palette = .symbols } }
+                .keyboardShortcut("r")
             Button("Datei öffnen …") { run { $0.palette = .files } }
                 .keyboardShortcut("p")
             Button("Befehlspalette …") { run { $0.palette = .commands } }

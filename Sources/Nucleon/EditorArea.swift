@@ -50,16 +50,20 @@ struct PaneView: View {
                 VStack(spacing: 0) {
                     TabStrip(pane: pane, paneIsFocused: isFocused)
                     Divider()
-                    EditorTextView(
-                        document: doc,
-                        pane: pane,
-                        wantsFocus: workspace.focusRequest == pane.id,
-                        onFocus: { workspace.focusedPaneID = pane.id },
-                        onFocusHandled: { workspace.focusRequest = nil }
-                    )
-                    .id("\(pane.id)-\(doc.id)-\(doc.url?.pathExtension ?? "")")
-                    Divider()
-                    StatusBar(pane: pane, document: doc)
+                    if pane.showsPreview {
+                        MarkdownPreviewView(document: doc, revision: doc.revision)
+                    } else {
+                        EditorTextView(
+                            document: doc,
+                            pane: pane,
+                            wantsFocus: workspace.focusRequest == pane.id,
+                            onFocus: { workspace.focusedPaneID = pane.id },
+                            onFocusHandled: { workspace.focusRequest = nil }
+                        )
+                        .id("\(pane.id)-\(doc.id)-\(doc.syntaxExtension)")
+                        Divider()
+                        StatusBar(pane: pane, document: doc)
+                    }
                 }
             } else {
                 ContentUnavailableView {
@@ -215,8 +219,14 @@ private struct StatusBar: View {
     @AppStorage("showLineNumbers") private var showLineNumbers = true
     @AppStorage("editorFontSize") private var fontSize = 13.0
 
+    static let languages: [(name: String, ext: String)] = [
+        ("Klartext", "txt"), ("Swift", "swift"), ("JavaScript", "js"), ("TypeScript", "ts"), ("Python", "py"),
+        ("Ruby", "rb"), ("Go", "go"), ("Rust", "rs"), ("Java", "java"), ("C", "c"), ("C++", "cpp"), ("C#", "cs"),
+        ("Shell", "sh"), ("JSON", "json"), ("YAML", "yml"), ("TOML", "toml"), ("CSS", "css"), ("Markdown", "md"),
+    ]
+
     private var language: String {
-        SyntaxHighlighter.languageName(forExtension: document.url?.pathExtension ?? "")
+        SyntaxHighlighter.languageName(forExtension: document.syntaxExtension)
     }
 
     private var position: String {
@@ -236,9 +246,26 @@ private struct StatusBar: View {
             .buttonStyle(.plain)
             .help("Gehe zu Zeile (⌃G)")
             Spacer()
-            Text(language)
+            Menu(language) {
+                Button("Automatisch nach Dateiendung") { document.languageOverride = nil }
+                Divider()
+                ForEach(StatusBar.languages, id: \.ext) { entry in
+                    Button(entry.name) { document.languageOverride = entry.ext }
+                }
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Sprache für Syntax-Hervorhebung wählen")
             Text(document.encodingName)
-            Text(document.lineEnding)
+            Menu(document.lineEnding) {
+                Button("LF (Unix, macOS)") { document.convertLineEndings(to: "LF") }
+                Button("CRLF (Windows)") { document.convertLineEndings(to: "CRLF") }
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Zeilenende umwandeln")
         }
         .font(.caption)
         .foregroundStyle(.secondary)

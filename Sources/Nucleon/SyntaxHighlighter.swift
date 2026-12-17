@@ -132,3 +132,80 @@ enum SyntaxHighlighter {
         }
     }
 }
+
+struct Symbol {
+    let line: Int
+    let name: String
+    let kind: String
+}
+
+/// Symbolliste einer Datei (Funktionen, Klassen, Überschriften) über reguläre Ausdrücke je Sprache.
+enum SymbolIndex {
+    private struct Pattern {
+        let regex: String
+        let kind: String?       // feste Art, sonst aus `kindGroup`
+        let kindGroup: Int?
+        let nameGroup: Int
+    }
+
+    private static func patterns(for ext: String) -> [Pattern] {
+        switch ext.lowercased() {
+        case "swift":
+            return [Pattern(regex: #"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|private|fileprivate|internal|open|final|static|class|override|mutating|nonisolated|indirect)\s+)*(func|class|struct|enum|protocol|extension|actor|typealias)\s+([A-Za-z_][\w.]*)"#, kind: nil, kindGroup: 1, nameGroup: 2)]
+        case "js", "jsx", "mjs", "cjs", "ts", "tsx":
+            return [
+                Pattern(regex: #"^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(function\*?|class|interface|enum|type)\s+([A-Za-z_$][\w$]*)"#, kind: nil, kindGroup: 1, nameGroup: 2),
+                Pattern(regex: #"^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[\w$]+)\s*=>"#, kind: "function", kindGroup: nil, nameGroup: 1),
+            ]
+        case "py":
+            return [Pattern(regex: #"^\s*(def|class)\s+(\w+)"#, kind: nil, kindGroup: 1, nameGroup: 2)]
+        case "rb":
+            return [Pattern(regex: #"^\s*(def|class|module)\s+([\w.:?!]+)"#, kind: nil, kindGroup: 1, nameGroup: 2)]
+        case "go":
+            return [
+                Pattern(regex: #"^func\s+(?:\([^)]*\)\s*)?(\w+)"#, kind: "func", kindGroup: nil, nameGroup: 1),
+                Pattern(regex: #"^type\s+(\w+)"#, kind: "type", kindGroup: nil, nameGroup: 1),
+            ]
+        case "rs":
+            return [Pattern(regex: #"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(fn|struct|enum|trait|impl|mod)\s+(\w+)"#, kind: nil, kindGroup: 1, nameGroup: 2)]
+        case "java", "kt", "cs", "dart", "cpp", "hpp", "cc", "h", "m", "mm":
+            return [
+                Pattern(regex: #"^\s*(?:(?:public|private|protected|internal|static|final|abstract|sealed|data|open)\s+)*(class|interface|enum|struct|object)\s+(\w+)"#, kind: nil, kindGroup: 1, nameGroup: 2),
+                Pattern(regex: #"\bfun\s+(?:<[^>]*>\s*)?(?:\w+\.)?(\w+)"#, kind: "fun", kindGroup: nil, nameGroup: 1),
+            ]
+        case "md", "markdown":
+            return [Pattern(regex: #"^#{1,6}\s+(.+?)\s*#*$"#, kind: "Überschrift", kindGroup: nil, nameGroup: 1)]
+        case "sh", "bash", "zsh":
+            return [Pattern(regex: #"^\s*(?:function\s+)?([A-Za-z_][\w-]*)\s*\(\)\s*\{?"#, kind: "Funktion", kindGroup: nil, nameGroup: 1)]
+        default:
+            return []
+        }
+    }
+
+    static func symbols(in text: String, ext: String) -> [Symbol] {
+        guard text.utf16.count <= 2_000_000 else { return [] }
+        let ns = text as NSString
+        var result: [Symbol] = []
+
+        for pattern in patterns(for: ext) {
+            guard let regex = try? NSRegularExpression(pattern: pattern.regex, options: .anchorsMatchLines) else { continue }
+            var line = 1
+            var cursor = 0
+            regex.enumerateMatches(in: text, range: NSRange(location: 0, length: ns.length)) { match, _, _ in
+                guard let match else { return }
+                while true {
+                    let lr = ns.lineRange(for: NSRange(location: cursor, length: 0))
+                    if NSMaxRange(lr) <= match.range.location && NSMaxRange(lr) < ns.length { cursor = NSMaxRange(lr); line += 1 } else { break }
+                }
+                let nameRange = match.range(at: pattern.nameGroup)
+                guard nameRange.location != NSNotFound else { return }
+                var kind = pattern.kind ?? ""
+                if let group = pattern.kindGroup, match.range(at: group).location != NSNotFound {
+                    kind = ns.substring(with: match.range(at: group))
+                }
+                result.append(Symbol(line: line, name: ns.substring(with: nameRange), kind: kind))
+            }
+        }
+        return result.sorted { $0.line < $1.line }
+    }
+}

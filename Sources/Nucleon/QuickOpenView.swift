@@ -38,6 +38,10 @@ struct QuickOpenView: View {
                 Item(id: "save", title: "Speichern", subtitle: "⌘S") { workspace.saveActive() },
                 Item(id: "close", title: "Tab schließen", subtitle: "⌘W") { workspace.closeActive() },
                 Item(id: "inspector", title: "Inspektor ein-/ausblenden", subtitle: "⌥⌘I") { workspace.showsInspector.toggle() },
+                Item(id: "symbols", title: "Gehe zu Symbol …", subtitle: "⌘R") {
+                    DispatchQueue.main.async { workspace.palette = .symbols }
+                },
+                Item(id: "preview", title: "Markdown-Vorschau ein-/ausschalten", subtitle: "⌃⇧M") { workspace.toggleMarkdownPreview() },
                 Item(id: "search", title: "In Projekt suchen …", subtitle: "⇧⌘F") {
                     DispatchQueue.main.async { workspace.palette = .projectSearch }
                 },
@@ -50,6 +54,18 @@ struct QuickOpenView: View {
             return all.filter { FuzzyMatch.score(query: query, in: $0.title) != nil }
         case .projectSearch:
             return []
+        case .symbols:
+            guard let doc = workspace.active else { return [] }
+            var list: [Item] = []
+            for symbol in SymbolIndex.symbols(in: doc.text, ext: doc.syntaxExtension) {
+                guard FuzzyMatch.score(query: query, in: symbol.name) != nil else { continue }
+                let line = symbol.line
+                list.append(Item(id: "\(line)-\(symbol.name)", title: symbol.name,
+                                 subtitle: symbol.kind.isEmpty ? "Zeile \(line)" : "\(symbol.kind) · Zeile \(line)") {
+                    DispatchQueue.main.async { EditorActions.goToLine(line) }
+                })
+            }
+            return list
         case .line:
             guard let number = Int(query.trimmingCharacters(in: .whitespaces)), number > 0 else { return [] }
             return [Item(id: "line", title: "Gehe zu Zeile \(number)", subtitle: "") {
@@ -106,6 +122,7 @@ struct QuickOpenView: View {
         case .commands: return "Befehl eingeben"
         case .line: return "Zeilennummer eingeben"
         case .projectSearch: return ""
+        case .symbols: return "Symbol suchen"
         }
     }
 

@@ -69,6 +69,10 @@ Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
 - **Sichern-Abfrage** beim Schließen eines Tabs oder Bereichs, beim Öffnen eines anderen Ordners und beim Beenden. Das gilt auch für das Schließen eines Fensters (rote Taste, ⇧⌘W).
 
 - **Dateibaum:** Rechtsklick auf Datei oder Ordner: neue Datei, neuer Ordner, umbenennen (offene Tabs folgen), duplizieren, im Finder zeigen, Pfad kopieren, in den Papierkorb legen. Der Baum lädt neu, wenn du zu Nucleon zurückkehrst.
+- **Symbole (⌘R):** Funktionen, Klassen und Überschriften der Datei, regelbasiert für Swift, JS/TS, Python, Ruby, Go, Rust, Java/Kotlin/C#, Shell und Markdown.
+- **Statusleiste:** Klick auf die Sprache wählt eine andere Hervorhebung, Klick auf LF/CRLF wandelt die Zeilenenden um (setzt Cursor und Undo-Verlauf zurück). Die Kodierung wird nur angezeigt.
+- **Markdown-Vorschau (⌃⇧M):** öffnet einen Bereich rechts mit der Vorschau, die sich beim Tippen aktualisiert. Eigener kleiner Umsetzer, keine Tabellen, keine Bilder, kein HTML; JavaScript ist abgeschaltet, Links öffnen im Browser.
+- **Auf GitHub öffnen / Link kopieren** (Menü Bearbeiten): Branch, Datei und aktuelle Zeile, aus dem `origin`-Remote.
 - **Tabs:** per Ziehen umsortieren oder in einen anderen Bereich verschieben.
 - **Einstellungen → Speichern:** Autosave beim Verlassen der App, Leerzeichen am Zeilenende entfernen, Zeilenumbruch am Dateiende. Alles standardmäßig aus. Dazu optional Rechtschreibprüfung. Wort vervollständigen: ⌥⎋.
 

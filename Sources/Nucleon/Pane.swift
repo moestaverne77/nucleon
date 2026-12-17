@@ -9,6 +9,8 @@ final class Pane: Identifiable {
     var activeID: Document.ID?
     /// Cursor der Ansicht dieses Bereichs (jeder Bereich hat seine eigene Statusleiste).
     var cursor = CursorInfo()
+    /// Zeigt statt des Editors die Markdown-Vorschau des aktiven Dokuments.
+    var showsPreview = false
 
     var active: Document? { documents.first { $0.id == activeID } }
 }

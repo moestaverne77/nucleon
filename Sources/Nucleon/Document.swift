@@ -62,6 +62,20 @@ final class Document: Identifiable {
         lineEnding = "LF"
     }
 
+    /// Manuell gewählte Sprache (Dateiendung als Schlüssel); `nil` = nach Dateiendung.
+    var languageOverride: String?
+    var syntaxExtension: String { languageOverride ?? (url?.pathExtension ?? "") }
+
+    /// Wandelt alle Zeilenenden um („LF“ oder „CRLF“). Setzt Cursor und Undo-Verlauf der Ansicht zurück.
+    func convertLineEndings(to target: String) {
+        let unified = storage.string.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        let result = target == "CRLF" ? unified.replacingOccurrences(of: "\n", with: "\r\n") : unified
+        if result != storage.string {
+            storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: result)
+        }
+        lineEnding = target
+    }
+
     /// Optionales Aufräumen beim Speichern: Leerzeichen am Zeilenende entfernen, Zeilenumbruch am Dateiende.
     func applySaveCleanup(trimTrailing: Bool, finalNewline: Bool) {
         guard trimTrailing || finalNewline else { return }
