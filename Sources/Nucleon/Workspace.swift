@@ -292,6 +292,34 @@ final class Workspace {
         focusRequest = fresh.id
     }
 
+    /// Text, der beim Ziehen eines Tabs transportiert wird.
+    static func tabPayload(document: Document, pane: Pane) -> String {
+        "nucleon-tab:\(document.id.uuidString):\(pane.id.uuidString)"
+    }
+
+    /// Verschiebt einen gezogenen Tab in den Bereich `target`. Das Dokument bleibt offen, nichts wird geschlossen.
+    @discardableResult
+    func moveTab(_ payload: String, to target: Pane) -> Bool {
+        let parts = payload.split(separator: ":").map(String.init)
+        guard parts.count == 3, parts[0] == "nucleon-tab",
+              let docID = UUID(uuidString: parts[1]), let sourceID = UUID(uuidString: parts[2]),
+              let source = panes.first(where: { $0.id == sourceID }), source !== target,
+              let index = source.documents.firstIndex(where: { $0.id == docID }) else { return false }
+
+        let doc = source.documents[index]
+        if !target.documents.contains(where: { $0.id == doc.id }) { target.documents.append(doc) }
+        target.activeID = doc.id
+
+        source.documents.remove(at: index)
+        if source.activeID == doc.id {
+            source.activeID = source.documents.indices.contains(index) ? source.documents[index].id : source.documents.last?.id
+        }
+        if source.documents.isEmpty && panes.count > 1 { removePane(source) }
+        focusedPaneID = target.id
+        focusRequest = target.id
+        return true
+    }
+
     func closePane() {
         guard panes.count > 1 else { return }
         let pane = focusedPane

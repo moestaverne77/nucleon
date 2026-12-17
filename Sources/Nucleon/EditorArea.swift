@@ -45,55 +45,119 @@ struct PaneView: View {
     private var isFocused: Bool { workspace.focusedPaneID == pane.id }
 
     var body: some View {
-        if let doc = pane.active {
-            VStack(spacing: 0) {
-                TabStrip(pane: pane, paneIsFocused: isFocused)
-                Divider()
-                EditorTextView(
-                    document: doc,
-                    pane: pane,
-                    wantsFocus: workspace.focusRequest == pane.id,
-                    onFocus: { workspace.focusedPaneID = pane.id },
-                    onFocusHandled: { workspace.focusRequest = nil }
-                )
-                .id("\(pane.id)-\(doc.id)-\(doc.url?.pathExtension ?? "")")
-                Divider()
-                StatusBar(pane: pane, document: doc)
+        Group {
+            if let doc = pane.active {
+                VStack(spacing: 0) {
+                    TabStrip(pane: pane, paneIsFocused: isFocused)
+                    Divider()
+                    EditorTextView(
+                        document: doc,
+                        pane: pane,
+                        wantsFocus: workspace.focusRequest == pane.id,
+                        onFocus: { workspace.focusedPaneID = pane.id },
+                        onFocusHandled: { workspace.focusRequest = nil }
+                    )
+                    .id("\(pane.id)-\(doc.id)-\(doc.url?.pathExtension ?? "")")
+                    Divider()
+                    StatusBar(pane: pane, document: doc)
+                }
+            } else {
+                ContentUnavailableView {
+                    Label("Keine Datei geöffnet", systemImage: "doc.text")
+                } description: {
+                    Text("Wähle eine Datei in der Seitenleiste oder drücke ⌘P.")
+                } actions: {
+                    Button("Datei öffnen …") { workspace.openDialog() }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { workspace.focusedPaneID = pane.id }
             }
-        } else {
-            ContentUnavailableView {
-                Label("Keine Datei geöffnet", systemImage: "doc.text")
-            } description: {
-                Text("Wähle eine Datei in der Seitenleiste oder drücke ⌘P.")
-            } actions: {
-                Button("Datei öffnen …") { workspace.openDialog() }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture { workspace.focusedPaneID = pane.id }
+        }
+        // Ein hierher gezogener Tab wandert in diesen Bereich.
+        .dropDestination(for: String.self) { items, _ in
+            guard let payload = items.first else { return false }
+            return workspace.moveTab(payload, to: pane)
         }
     }
 }
 
+private struct WidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 private struct TabStrip: View {
+    @Environment(Workspace.self) private var workspace
     let pane: Pane
     let paneIsFocused: Bool
     @AppStorage("showLineNumbers") private var showLineNumbers = true
     @AppStorage("editorFontSize") private var fontSize = 13.0
+    @State private var contentWidth: CGFloat = 0
+    @State private var availableWidth: CGFloat = 0
+
+    private var leading: CGFloat {
+        max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 8, 0)
+    }
+
+    /// Die Tabs passen nicht mehr in die Zeile.
+    private var overflows: Bool { contentWidth + leading + 30 > availableWidth && availableWidth > 0 }
 
     var body: some View {
         // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste,
-        // der Tab-Hintergrund ragte dadurch über die Trennlinie. Viele Tabs werden schmaler, nicht gescrollt.
+        // der Tab-Hintergrund ragte dadurch über die Trennlinie. Was nicht passt, steht im Überlauf-Menü.
         HStack(spacing: 0) {
-            ForEach(pane.documents) { doc in
-                TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
+            HStack(spacing: 0) {
+                ForEach(pane.documents) { doc in
+                    TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
+                }
             }
+            .fixedSize(horizontal: true, vertical: false)
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: WidthKey.self, value: proxy.size.width)
+            })
+            .onPreferenceChange(WidthKey.self) { contentWidth = $0 }
             Spacer(minLength: 0)
         }
         // Der Tab beginnt genau an der Trennlinie der Zeilennummern-Spalte; sein Name steht dann am Textanfang
         // (Spaltenbreite + 8 pt Textrand = Tab-Einzug von 8 pt).
-        .padding(.leading, max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 8, 0))
+        .padding(.leading, leading)
         .frame(height: 30)
         .clipped()
+        .background(GeometryReader { proxy in
+            Color.clear.onAppear { availableWidth = proxy.size.width }
+                .onChange(of: proxy.size.width) { _, width in availableWidth = width }
+        })
+        .overlay(alignment: .trailing) {
+            if overflows {
+                Menu {
+                    ForEach(pane.documents) { doc in
+                        Button {
+                            // Den gewählten Tab nach vorn holen, damit er sichtbar ist.
+                            if let index = pane.documents.firstIndex(where: { $0.id == doc.id }) {
+                                pane.documents.move(fromOffsets: IndexSet(integer: index), toOffset: 0)
+                            }
+                            pane.activeID = doc.id
+                            workspace.focusedPaneID = pane.id
+                        } label: {
+                            if doc.id == pane.activeID {
+                                Label(doc.name, systemImage: "checkmark")
+                            } else {
+                                Text(doc.name)
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.down")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .frame(height: 30)
+                .background(.bar)
+                .accessibilityLabel("Alle Tabs")
+            }
+        }
     }
 }
 
@@ -133,6 +197,7 @@ private struct TabItem: View {
         .frame(height: 30)
         .background(isActive ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)) // Zustand, kein Container
         .onHover { hovering = $0 }
+        .draggable(Workspace.tabPayload(document: doc, pane: pane))
     }
 }
 
