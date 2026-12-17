@@ -89,8 +89,9 @@ private struct TabStrip: View {
             }
             Spacer(minLength: 0)
         }
-        // Der erste Tab-Name beginnt in der Textspalte; der Tab-Hintergrund beginnt 12 pt davor.
-        .padding(.leading, max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 12, 0))
+        // Der Tab beginnt genau an der Trennlinie der Zeilennummern-Spalte; sein Name steht dann am Textanfang
+        // (Spaltenbreite + 8 pt Textrand = Tab-Einzug von 8 pt).
+        .padding(.leading, max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 8, 0))
         .frame(height: 30)
         .clipped()
     }
@@ -127,8 +128,8 @@ private struct TabItem: View {
             .foregroundStyle(.secondary)
             .accessibilityLabel("\(doc.name) schließen")
         }
-        .padding(.horizontal, 12)
-        .frame(minWidth: 60, maxWidth: 220)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: 220)
         .frame(height: 30)
         .background(isActive ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)) // Zustand, kein Container
         .onHover { hovering = $0 }
