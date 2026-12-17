@@ -17,7 +17,7 @@ final class FocusingTextView: NSTextView {
 /// Semantische Systemfarben und Monospace-Systemschrift.
 struct EditorTextView: NSViewRepresentable {
     let document: Document
-    let paneID: UUID
+    let pane: Pane
     let wantsFocus: Bool
     let onFocus: () -> Void
     let onFocusHandled: () -> Void
@@ -28,7 +28,7 @@ struct EditorTextView: NSViewRepresentable {
     @AppStorage("showGitMarks") private var showGitMarks = true
     @AppStorage("matchBrackets") private var matchBrackets = true
 
-    func makeCoordinator() -> Coordinator { Coordinator(document) }
+    func makeCoordinator() -> Coordinator { Coordinator(document, pane: pane) }
 
     func makeNSView(context: Context) -> NSScrollView {
         // Eigener Layout-Manager pro Ansicht, der Textspeicher gehört dem Dokument.
@@ -58,7 +58,7 @@ struct EditorTextView: NSViewRepresentable {
         tv.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
         tv.delegate = context.coordinator
         tv.setAccessibilityLabel(document.name)
-        tv.paneID = paneID
+        tv.paneID = pane.id
         tv.onFocus = onFocus
 
         let scroll = NSScrollView()
@@ -80,7 +80,7 @@ struct EditorTextView: NSViewRepresentable {
         guard let tv = scroll.documentView as? FocusingTextView,
               let container = tv.textContainer else { return }
         tv.onFocus = onFocus
-        tv.paneID = paneID
+        tv.paneID = pane.id
         context.coordinator.matchBrackets = matchBrackets
 
         let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
@@ -120,6 +120,7 @@ struct EditorTextView: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         let document: Document
+        let pane: Pane
         var matchBrackets = true
         private weak var textView: NSTextView?
         private var layoutManager: NSLayoutManager?
@@ -128,8 +129,9 @@ struct EditorTextView: NSViewRepresentable {
         private var pending: DispatchWorkItem?
         private var bracketRanges: [NSRange] = []
 
-        init(_ document: Document) {
+        init(_ document: Document, pane: Pane) {
             self.document = document
+            self.pane = pane
             if let syntax = SyntaxHighlighter.syntax(forExtension: document.url?.pathExtension ?? "") {
                 rules = SyntaxHighlighter.rules(for: syntax)
             } else {
@@ -176,7 +178,7 @@ struct EditorTextView: NSViewRepresentable {
 
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
-            if tv.window?.firstResponder === tv { document.updateCursor(in: tv) }
+            pane.cursor = document.cursorInfo(in: tv)
             updateBracketMatch(in: tv)
         }
 

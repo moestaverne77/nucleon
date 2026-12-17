@@ -6,13 +6,7 @@ struct EditorArea: View {
     @Environment(Workspace.self) private var workspace
 
     var body: some View {
-        VStack(spacing: 0) {
-            PaneTreeView(node: workspace.layout)
-            if let doc = workspace.active {
-                Divider()
-                StatusBar(document: doc)
-            }
-        }
+        PaneTreeView(node: workspace.layout)
     }
 }
 
@@ -51,12 +45,14 @@ struct PaneView: View {
                 Divider()
                 EditorTextView(
                     document: doc,
-                    paneID: pane.id,
+                    pane: pane,
                     wantsFocus: workspace.focusRequest == pane.id,
                     onFocus: { workspace.focusedPaneID = pane.id },
                     onFocusHandled: { workspace.focusRequest = nil }
                 )
                 .id("\(pane.id)-\(doc.id)-\(doc.url?.pathExtension ?? "")")
+                Divider()
+                StatusBar(pane: pane, document: doc)
             }
         } else {
             ContentUnavailableView {
@@ -125,9 +121,10 @@ private struct TabItem: View {
     }
 }
 
-/// Statusleiste: Cursor, Sprache, Kodierung, Zeilenende.
+/// Statusleiste unter jedem Editor: Cursor, Sprache, Kodierung, Zeilenende.
 private struct StatusBar: View {
     @Environment(Workspace.self) private var workspace
+    let pane: Pane
     let document: Document
 
     private var language: String {
@@ -135,17 +132,21 @@ private struct StatusBar: View {
     }
 
     private var position: String {
-        var text = "Zeile \(document.cursorLine), Spalte \(document.cursorColumn)"
-        if document.selectionCount > 1 { text += " · \(document.selectionCount) Auswahlen" }
-        if document.selectionLength > 0 { text += " · \(document.selectionLength) markiert" }
+        let c = pane.cursor
+        var text = "Zeile \(c.line), Spalte \(c.column)"
+        if c.selectionCount > 1 { text += " · \(c.selectionCount) Auswahlen" }
+        if c.selectionLength > 0 { text += " · \(c.selectionLength) markiert" }
         return text
     }
 
     var body: some View {
         HStack(spacing: 16) {
-            Button(position) { workspace.palette = .line }
-                .buttonStyle(.plain)
-                .help("Gehe zu Zeile (⌃G)")
+            Button(position) {
+                workspace.focusedPaneID = pane.id
+                workspace.palette = .line
+            }
+            .buttonStyle(.plain)
+            .help("Gehe zu Zeile (⌃G)")
             Spacer()
             Text(language)
             Text(document.encodingName)

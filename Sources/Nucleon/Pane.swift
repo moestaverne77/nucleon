@@ -7,6 +7,8 @@ final class Pane: Identifiable {
     let id = UUID()
     var documents: [Document] = []
     var activeID: Document.ID?
+    /// Cursor der Ansicht dieses Bereichs (jeder Bereich hat seine eigene Statusleiste).
+    var cursor = CursorInfo()
 
     var active: Document? { documents.first { $0.id == activeID } }
 }

@@ -21,10 +21,6 @@ final class Document: Identifiable {
     var isDirty = false
     /// Zählt Textänderungen, damit Inspektor und Statusleiste neu zeichnen.
     var revision = 0
-    var cursorLine = 1
-    var cursorColumn = 1
-    var selectionLength = 0
-    var selectionCount = 1
     var lineEnding: String
     /// 1-basierte Zeilennummer → Markierung gegenüber `HEAD`.
     var gitMarks: [Int: GitMark] = [:]
@@ -77,10 +73,10 @@ final class Document: Identifiable {
         revision += 1
     }
 
-    /// Cursorposition für die Statusleiste.
-    func updateCursor(in textView: NSTextView) {
+    /// Cursorposition einer Ansicht für die Statusleiste des Bereichs.
+    func cursorInfo(in textView: NSTextView) -> CursorInfo {
         let ranges = textView.selectedRanges.map(\.rangeValue)
-        guard let first = ranges.first else { return }
+        guard let first = ranges.first else { return CursorInfo() }
         let ns = textView.string as NSString
         let location = min(first.location, ns.length)
         var line = 1
@@ -92,9 +88,14 @@ final class Document: Identifiable {
                 if NSMaxRange(lr) <= location && NSMaxRange(lr) < ns.length { lineStart = NSMaxRange(lr); line += 1 } else { break }
             }
         }
-        cursorLine = line
-        cursorColumn = location - lineStart + 1
-        selectionLength = ranges.reduce(0) { $0 + $1.length }
-        selectionCount = ranges.count
+        return CursorInfo(line: line, column: location - lineStart + 1,
+                          selectionLength: ranges.reduce(0) { $0 + $1.length }, selectionCount: ranges.count)
     }
+}
+
+struct CursorInfo: Equatable {
+    var line = 1
+    var column = 1
+    var selectionLength = 0
+    var selectionCount = 1
 }

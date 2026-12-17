@@ -13,8 +13,10 @@ struct SidebarView: View {
                 } description: {
                     Text("Öffne einen Projektordner, um Dateien zu sehen.")
                 } actions: {
-                    Button("Ordner öffnen …") { workspace.chooseFolder() }
-                    Button("Datei öffnen …") { workspace.openDialog() }
+                    VStack(spacing: 8) {
+                        Button("Ordner öffnen …") { workspace.chooseFolder() }
+                        Button("Datei öffnen …") { workspace.openDialog() }
+                    }
                 }
             } else {
                 List(workspace.tree, children: \.children, selection: $selection) { node in
