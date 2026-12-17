@@ -43,6 +43,7 @@ struct QuickOpenView: View {
                 },
                 Item(id: "splitRight", title: "Bereich rechts teilen", subtitle: "") { workspace.split(.right) },
                 Item(id: "splitDown", title: "Bereich unten teilen", subtitle: "") { workspace.split(.down) },
+                Item(id: "splitRightCopy", title: "Bereich rechts teilen und kopieren", subtitle: "") { workspace.split(.right, move: false) },
                 Item(id: "closePane", title: "Bereich schließen", subtitle: "") { workspace.closePane() },
                 Item(id: "reload", title: "Dateibaum neu laden", subtitle: "") { workspace.reloadTree() },
             ]

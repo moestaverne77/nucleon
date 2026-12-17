@@ -178,6 +178,7 @@ struct NucleonCommands: Commands {
             .keyboardShortcut("i", modifiers: [.command, .option])
             Divider()
             Menu("Bereiche") {
+                // Tab wandert in den neuen Bereich (bei nur einem Tab: Kopie).
                 Button("Nach oben teilen") { run { $0.split(.up) } }
                     .keyboardShortcut(.upArrow, modifiers: [.command, .option])
                 Button("Nach unten teilen") { run { $0.split(.down) } }
@@ -186,6 +187,12 @@ struct NucleonCommands: Commands {
                     .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
                 Button("Nach rechts teilen") { run { $0.split(.right) } }
                     .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                Menu("Teilen und Kopieren") {
+                    Button("Nach oben") { run { $0.split(.up, move: false) } }
+                    Button("Nach unten") { run { $0.split(.down, move: false) } }
+                    Button("Nach links") { run { $0.split(.left, move: false) } }
+                    Button("Nach rechts") { run { $0.split(.right, move: false) } }
+                }
                 Divider()
                 Button("Nächster Bereich") { run { $0.focusPane(offset: 1) } }
                     .keyboardShortcut("]", modifiers: [.command, .option])

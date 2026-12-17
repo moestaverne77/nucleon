@@ -254,13 +254,20 @@ final class Workspace {
 
     // MARK: Bereiche
 
-    /// „Teilen und Kopieren“: neuer Bereich mit demselben Dokument.
-    func split(_ direction: PaneDirection) {
+    /// Teilt den fokussierten Bereich. Mit `move` wandert der aktive Tab in den neuen Bereich;
+    /// hat der Bereich nur diesen einen Tab, oder ist `move` aus, bleibt er auch im alten Bereich (Kopie).
+    func split(_ direction: PaneDirection, move: Bool = true) {
         let source = focusedPane
         let fresh = Pane()
         if let doc = source.active {
             fresh.documents = [doc]
             fresh.activeID = doc.id
+            if move, let index = source.documents.firstIndex(where: { $0.id == doc.id }), source.documents.count > 1 {
+                source.documents.remove(at: index)
+                source.activeID = source.documents.indices.contains(index)
+                    ? source.documents[index].id
+                    : source.documents.last?.id
+            }
         }
         let orientation: PaneLayout.Orientation = (direction == .left || direction == .right) ? .sideBySide : .stacked
         let before = direction == .left || direction == .up
