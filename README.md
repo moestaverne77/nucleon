@@ -117,3 +117,26 @@ Grammatik. Alle anderen Sprachen nutzen weiter die Regex-Färbung.
 - `scripts/vendor_grammars.py <Ordner mit den Klonen>` erzeugt `Grammars/` und `Sources/Nucleon/GrammarQueries.swift` neu.
 - Weitere Sprachen (C#, C++, Ruby, PHP, Markdown) fehlen noch, weil ihre Parser sehr groß sind.
 - Nach dem Update: `git pull`, dann `scripts/make_xcodeproj.sh` (neue Pakete und Dateien).
+
+## Sprache
+
+Deutsch und Englisch. Vorauswahl ist die Systemsprache, umstellbar unter Einstellungen → Allgemein → Sprache.
+Die Texte im Code sind die deutschen Schlüssel, die englischen stehen in `Sources/Nucleon/Localizer.swift`.
+Systemmenüs (Bearbeiten, Fenster …) wechseln erst nach einem Neustart.
+
+## Atoms Einstellungen
+
+Die Einstellungen heißen und starten wie in Atom: Tab-Länge/-Typ, Zeilenhöhe, Schriftfamilie, bevorzugte Zeilenlänge,
+Hilfslinie (wrap-guide, Spalte 80), unsichtbare Zeichen, automatische Einrückung, Klammern und Anführungszeichen
+automatisch schließen (bracket-matcher), Leerzeichen am Zeilenende und Dateiende (whitespace, inkl. Markdown-Ausnahme),
+ignorierte Namen und Ordner-zuerst im Dateibaum, Standard-Kodierung, Positionsanzeige `%L:%C`, Zahl der letzten Projekte.
+„Auf Atom-Vorgaben zurücksetzen“ stellt alles wieder her. Punktdateien sind wie in Atom sichtbar.
+
+## Faltung, Snippets, Farbschemata
+
+- **Faltung** nach Einrückung: Klick auf die Randspalte, Menü Darstellung → Faltung (⌃⌘[ falten, ⌃⌘] auffalten, mit ⇧ alle).
+- **Snippets**: Kürzel + Tab, Platzhalter `$1`, `${1:Vorgabe}`, `$0`, Spiegel-Platzhalter. Enthalten sind Atoms Snippets für
+  JavaScript, Python, Go, Ruby, Shell, CSS, C/C++ (`SnippetData.swift`) plus Swift. Eigene in `~/.nucleon/snippets.json`
+  (Bearbeiten → Eigene Snippets bearbeiten …).
+- **Farbschemata**: Nucleon (System), One Dark, One Light, Solarized Dark; eigene als JSON in `~/.nucleon/themes/`
+  (Felder: name, dark, background, foreground, keyword, type, string, number, comment, function, constant, property).

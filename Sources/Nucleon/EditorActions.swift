@@ -18,6 +18,11 @@ enum EditorActions {
         return view.subviews.flatMap { editors(in: $0) }
     }
 
+    /// Faltungsbefehle wirken auf den aktuellen Editor.
+    static func folding(_ action: (FocusingTextView) -> Void) {
+        if let tv = textView as? FocusingTextView { action(tv) }
+    }
+
     /// Schickt eine Standardaktion die Responder-Kette entlang (wie ein Tastaturkürzel).
     static func send(_ selector: Selector) {
         NSApp.sendAction(selector, to: nil, from: nil)

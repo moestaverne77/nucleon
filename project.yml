@@ -48,6 +48,8 @@ targets:
       path: Resources/Info.plist
       properties:
         CFBundleDisplayName: Nucleon
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations: [de, en]
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: "MIT"
         # „Öffnen mit“ für beliebige Dateien und Ordner (Rang Alternate = wird nicht ungefragt Standard).

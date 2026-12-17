@@ -1,0 +1,384 @@
+import AppKit
+
+/// Layout-Manager, der gefaltete Bereiche ausblendet (die Zeichen bekommen keine Glyphen).
+final class FoldingLayoutManager: NSLayoutManager {
+    var folds: [NSRange] = []
+
+    override func setGlyphs(_ glyphs: UnsafePointer<CGGlyph>,
+                            properties props: UnsafePointer<NSLayoutManager.GlyphProperty>,
+                            characterIndexes charIndexes: UnsafePointer<Int>,
+                            font aFont: NSFont,
+                            forGlyphRange glyphRange: NSRange) {
+        guard !folds.isEmpty else {
+            super.setGlyphs(glyphs, properties: props, characterIndexes: charIndexes, font: aFont, forGlyphRange: glyphRange)
+            return
+        }
+        var modified = Array(UnsafeBufferPointer(start: props, count: glyphRange.length))
+        for i in 0..<glyphRange.length {
+            let index = charIndexes[i]
+            if folds.contains(where: { NSLocationInRange(index, $0) }) { modified[i] = .null }
+        }
+        modified.withUnsafeBufferPointer { buffer in
+            super.setGlyphs(glyphs, properties: buffer.baseAddress!, characterIndexes: charIndexes, font: aFont, forGlyphRange: glyphRange)
+        }
+    }
+
+    func isHidden(_ location: Int) -> Bool { folds.contains { NSLocationInRange(location, $0) } }
+
+    func refreshFolds() {
+        let length = textStorage?.length ?? 0
+        let all = NSRange(location: 0, length: length)
+        invalidateGlyphs(forCharacterRange: all, changeInLength: 0, actualCharacterRange: nil)
+        invalidateLayout(forCharacterRange: all, actualCharacterRange: nil)
+    }
+}
+
+/// Eine faltbare Stelle: die Kopfzeile bleibt sichtbar, `hidden` verschwindet.
+struct FoldRegion {
+    let headerLine: Int          // 1-basiert
+    let headerRange: NSRange     // Zeile der Überschrift (ohne Zeilenumbruch)
+    let hidden: NSRange
+}
+
+enum FoldIndex {
+    /// Faltung nach Einrückung (Atoms Standard, wenn eine Sprache keine eigenen Regeln hat).
+    static func regions(in text: String, tabLength: Int) -> [FoldRegion] {
+        let ns = text as NSString
+        var starts: [Int] = [], ends: [Int] = [], indents: [Int] = []
+        var blank: [Bool] = []
+        var pos = 0
+        while pos < ns.length {
+            var lineEnd = 0, contentsEnd = 0
+            ns.getLineStart(nil, end: &lineEnd, contentsEnd: &contentsEnd, for: NSRange(location: pos, length: 0))
+            var indent = 0
+            var i = pos
+            while i < contentsEnd {
+                let c = ns.character(at: i)
+                if c == 32 { indent += 1 } else if c == 9 { indent += tabLength } else { break }
+                i += 1
+            }
+            starts.append(pos); ends.append(contentsEnd); indents.append(indent); blank.append(i >= contentsEnd)
+            pos = lineEnd
+        }
+        var regions: [FoldRegion] = []
+        let n = starts.count
+        var i = 0
+        while i < n {
+            defer { i += 1 }
+            if blank[i] { continue }
+            var j = i + 1
+            while j < n && blank[j] { j += 1 }
+            guard j < n, indents[j] > indents[i] else { continue }
+            var last = j
+            var m = j + 1
+            while m < n {
+                if !blank[m] {
+                    if indents[m] > indents[i] { last = m } else { break }
+                }
+                m += 1
+            }
+            regions.append(FoldRegion(headerLine: i + 1,
+                                      headerRange: NSRange(location: starts[i], length: ends[i] - starts[i]),
+                                      hidden: NSRange(location: ends[i], length: ends[last] - ends[i])))
+        }
+        return regions
+    }
+}
+
+/// Der Editor: meldet seinen Bereich als fokussiert und bringt Atoms Bearbeitungsverhalten mit
+/// (Tabs, automatische Einrückung, Klammern, Snippets, Wrap-Guide, Faltung).
+final class FocusingTextView: NSTextView {
+    var onFocus: (() -> Void)?
+    var paneID: UUID?
+    var snippetExtension = ""
+    private var session: SnippetSession?
+
+    var wrapGuideColumn = 0 { didSet { if oldValue != wrapGuideColumn { needsDisplay = true } } }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { onFocus?() }
+        return accepted
+    }
+
+    // MARK: Hilfen
+
+    private var foldingLayout: FoldingLayoutManager? { layoutManager as? FoldingLayoutManager }
+
+    private func replace(_ range: NSRange, with string: String, select: NSRange? = nil) {
+        guard shouldChangeText(in: range, replacementString: string) else { return }
+        textStorage?.replaceCharacters(in: range, with: string)
+        didChangeText()
+        if let select { setSelectedRange(select) }
+    }
+
+    private var indentUnit: String {
+        Prefs.usesSoftTabs(in: string) ? String(repeating: " ", count: Prefs.tabLength) : "\t"
+    }
+
+    private func character(at index: Int) -> Character? {
+        let ns = string as NSString
+        guard index >= 0, index < ns.length else { return nil }
+        return Character(UnicodeScalar(ns.character(at: index)) ?? " ")
+    }
+
+    // MARK: Tab, Einrücken, Snippets
+
+    override func insertTab(_ sender: Any?) {
+        if let current = session {
+            if !current.advance() { session = nil }
+            return
+        }
+        guard selectedRanges.count == 1 else { super.insertTab(sender); return }
+        let range = selectedRange()
+        if range.length > 0 { shiftLines(outdent: false); return }
+        if tryExpandSnippet() { return }
+        if Prefs.usesSoftTabs(in: string) {
+            let lineStart = (string as NSString).lineRange(for: NSRange(location: range.location, length: 0)).location
+            let width = Prefs.tabLength
+            super.insertText(String(repeating: " ", count: width - (range.location - lineStart) % width), replacementRange: range)
+        } else {
+            super.insertText("\t", replacementRange: range)
+        }
+    }
+
+    override func insertBacktab(_ sender: Any?) { shiftLines(outdent: true) }
+
+    private func shiftLines(outdent: Bool) {
+        let ns = string as NSString
+        let selection = selectedRange()
+        let block = ns.lineRange(for: selection)
+        var lines: [String] = []
+        ns.enumerateSubstrings(in: block, options: [.byLines, .substringNotRequired]) { _, _, enclosing, _ in
+            lines.append(ns.substring(with: enclosing))
+        }
+        let unit = indentUnit
+        let width = Prefs.tabLength
+        let shifted = lines.map { line -> String in
+            if !outdent { return line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? line : unit + line }
+            if line.hasPrefix("\t") { return String(line.dropFirst()) }
+            var removed = 0
+            var rest = Substring(line)
+            while removed < width, rest.first == " " { rest = rest.dropFirst(); removed += 1 }
+            return String(rest)
+        }
+        let text = shifted.joined()
+        replace(block, with: text, select: NSRange(location: block.location, length: (text as NSString).length))
+    }
+
+    private func tryExpandSnippet() -> Bool {
+        let ns = string as NSString
+        let caret = selectedRange().location
+        let lineStart = ns.lineRange(for: NSRange(location: caret, length: 0)).location
+        let before = ns.substring(with: NSRange(location: lineStart, length: caret - lineStart))
+        let run = String(before.reversed().prefix { !$0.isWhitespace }.reversed())
+        guard !run.isEmpty else { return false }
+        let word = String(run.reversed().prefix { $0.isLetter || $0.isNumber || $0 == "_" }.reversed())
+        let snippets = SnippetLibrary.snippets(forExtension: snippetExtension)
+        guard let match = snippets.first(where: { $0.prefix == run }) ?? snippets.first(where: { $0.prefix == word }) else { return false }
+        let used = snippets.first(where: { $0.prefix == run }) != nil ? run : word
+        let range = NSRange(location: caret - (used as NSString).length, length: (used as NSString).length)
+        let indent = String(before.prefix { $0 == " " || $0 == "\t" })
+        let parsed = SnippetParser.parse(match.body, indent: indent, unit: indentUnit)
+        guard shouldChangeText(in: range, replacementString: parsed.text) else { return true }
+        textStorage?.replaceCharacters(in: range, with: parsed.text)
+        didChangeText()
+        let newSession = SnippetSession(parsed: parsed, origin: range.location, textView: self)
+        if newSession.advance() { session = newSession } else { session = nil }
+        return true
+    }
+
+    override func mouseDown(with event: NSEvent) { session = nil; super.mouseDown(with: event) }
+    override func cancelOperation(_ sender: Any?) {
+        if session != nil { session = nil } else { super.cancelOperation(sender) }
+    }
+
+    // MARK: Neue Zeile: Einrückung übernehmen
+
+    override func insertNewline(_ sender: Any?) {
+        guard Prefs.bool("editorAutoIndent"), selectedRanges.count == 1 else { super.insertNewline(sender); return }
+        let ns = string as NSString
+        let sel = selectedRange()
+        let lineStart = ns.lineRange(for: NSRange(location: sel.location, length: 0)).location
+        let prefix = ns.substring(with: NSRange(location: lineStart, length: sel.location - lineStart))
+        let indent = String(prefix.prefix { $0 == " " || $0 == "\t" })
+        let opens = prefix.last.map { "({[".contains($0) } ?? false
+        let closes = character(at: NSMaxRange(sel)).map { ")}]".contains($0) } ?? false
+        let opensBlock = opens || (snippetExtension == "py" && prefix.last == ":")
+        if opens && closes {
+            // Zwischen {|} → zwei Zeilen, Cursor eingerückt in der Mitte.
+            let inner = "\n" + indent + indentUnit
+            let text = inner + "\n" + indent
+            replace(sel, with: text, select: NSRange(location: sel.location + (inner as NSString).length, length: 0))
+        } else if opensBlock {
+            super.insertText("\n" + indent + indentUnit, replacementRange: sel)
+        } else {
+            super.insertText("\n" + indent, replacementRange: sel)
+        }
+    }
+
+    // MARK: Klammern und Anführungszeichen (bracket-matcher)
+
+    override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        guard selectedRanges.count == 1, replacementRange.location == NSNotFound,
+              let typed = (insertString as? String) ?? (insertString as? NSAttributedString)?.string,
+              typed.count == 1, let c = typed.first else {
+            super.insertText(insertString, replacementRange: replacementRange); return
+        }
+        let sel = selectedRange()
+        let pairs: [Character: Character] = ["(": ")", "[": "]", "{": "}"]
+        let quotes: Set<Character> = ["\"", "'", "`"]
+        let next = character(at: NSMaxRange(sel))
+        let prev = character(at: sel.location - 1)
+        let boundary = next == nil || next!.isWhitespace || ")]}>,;".contains(next!)
+
+        if Prefs.bool("autocompleteBrackets") {
+            if let close = pairs[c] {
+                if sel.length > 0, Prefs.bool("wrapSelectionsInBrackets") {
+                    let inner = (string as NSString).substring(with: sel)
+                    replace(sel, with: String(c) + inner + String(close),
+                            select: NSRange(location: sel.location + 1, length: sel.length))
+                    return
+                }
+                if sel.length == 0, boundary {
+                    replace(sel, with: String(c) + String(close), select: NSRange(location: sel.location + 1, length: 0))
+                    return
+                }
+            }
+            if ")]}".contains(c), sel.length == 0, next == c {
+                setSelectedRange(NSRange(location: sel.location + 1, length: 0)); return
+            }
+        }
+        if Prefs.bool("autocompleteSmartQuotes"), quotes.contains(c) {
+            if sel.length > 0 {
+                let inner = (string as NSString).substring(with: sel)
+                replace(sel, with: String(c) + inner + String(c), select: NSRange(location: sel.location + 1, length: sel.length))
+                return
+            }
+            if next == c { setSelectedRange(NSRange(location: sel.location + 1, length: 0)); return }
+            let afterWord = prev.map { $0.isLetter || $0.isNumber || $0 == "\\" } ?? false
+            if !afterWord, boundary {
+                replace(sel, with: String(c) + String(c), select: NSRange(location: sel.location + 1, length: 0))
+                return
+            }
+        }
+        super.insertText(insertString, replacementRange: replacementRange)
+    }
+
+    override func deleteBackward(_ sender: Any?) {
+        let sel = selectedRange()
+        if Prefs.bool("autocompleteBrackets"), selectedRanges.count == 1, sel.length == 0,
+           let prev = character(at: sel.location - 1), let next = character(at: sel.location) {
+            let pairs: [Character: Character] = ["(": ")", "[": "]", "{": "}", "\"": "\"", "'": "'", "`": "`"]
+            if pairs[prev] == next {
+                replace(NSRange(location: sel.location - 1, length: 2), with: "", select: NSRange(location: sel.location - 1, length: 0))
+                return
+            }
+        }
+        super.deleteBackward(sender)
+    }
+
+    // MARK: Wrap-Guide und Faltungsmarken
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        if wrapGuideColumn > 0, let font {
+            let advance = ("M" as NSString).size(withAttributes: [.font: font]).width
+            let x = textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5) + advance * CGFloat(wrapGuideColumn)
+            NSColor.separatorColor.withAlphaComponent(0.5).setFill()
+            NSRect(x: x.rounded(), y: dirtyRect.minY, width: 1, height: dirtyRect.height).fill()
+        }
+        // Hinter gefalteten Kopfzeilen erscheint „⋯“.
+        if let layout = foldingLayout, !layout.folds.isEmpty, let font {
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.secondaryLabelColor]
+            for fold in layout.folds where fold.location > 0 {
+                let glyph = layout.glyphIndexForCharacter(at: fold.location - 1)
+                let rect = layout.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+                let origin = textContainerOrigin
+                let point = NSPoint(x: rect.maxX + origin.x + 4, y: rect.minY + origin.y)
+                if point.y + rect.height >= dirtyRect.minY && point.y <= dirtyRect.maxY {
+                    ("⋯" as NSString).draw(at: point, withAttributes: attrs)
+                }
+            }
+        }
+    }
+
+    // MARK: Faltung (Atoms Befehle „Fold“, „Unfold“, „Fold All“, „Unfold All“)
+
+    func foldRegions() -> [FoldRegion] {
+        guard (textStorage?.length ?? 0) < 400_000 else { return [] }
+        return FoldIndex.regions(in: string, tabLength: Prefs.tabLength)
+    }
+
+    private func applyFolds(_ folds: [NSRange]) {
+        guard let layout = foldingLayout else { return }
+        layout.folds = folds.sorted { $0.location < $1.location }
+        layout.refreshFolds()
+        // Steht der Cursor in einem gefalteten Bereich, wandert er in die Kopfzeile.
+        let caret = selectedRange().location
+        if let hit = folds.first(where: { NSLocationInRange(caret, $0) }) { setSelectedRange(NSRange(location: hit.location, length: 0)) }
+        needsDisplay = true
+        enclosingScrollView?.verticalRulerView?.needsDisplay = true
+    }
+
+    var currentFolds: [NSRange] { foldingLayout?.folds ?? [] }
+
+    func toggleFold(atLine line: Int) {
+        guard let region = foldRegions().first(where: { $0.headerLine == line }) else { return }
+        var folds = currentFolds
+        if let index = folds.firstIndex(of: region.hidden) { folds.remove(at: index) } else { folds.append(region.hidden) }
+        applyFolds(folds)
+    }
+
+    func foldAtCaret() {
+        let caret = selectedRange().location
+        let regions = foldRegions()
+        let folds = currentFolds
+        // Innerste Region, die den Cursor enthält (Kopfzeile oder Inhalt) und noch nicht gefaltet ist.
+        let candidates = regions.filter {
+            (NSLocationInRange(caret, $0.headerRange) || caret == NSMaxRange($0.headerRange) || NSLocationInRange(caret, $0.hidden))
+                && !folds.contains($0.hidden)
+        }
+        guard let best = candidates.max(by: { $0.headerRange.location < $1.headerRange.location }) else { return }
+        applyFolds(folds + [best.hidden])
+    }
+
+    func unfoldAtCaret() {
+        let caret = selectedRange().location
+        let ns = string as NSString
+        let line = ns.lineRange(for: NSRange(location: min(caret, ns.length), length: 0))
+        var folds = currentFolds
+        let hit = folds.filter { $0.location >= line.location && $0.location <= NSMaxRange(line) }
+        if hit.isEmpty { return }
+        folds.removeAll { f in hit.contains(f) }
+        applyFolds(folds)
+    }
+
+    func foldAll() { applyFolds(foldRegions().map(\.hidden)) }
+    func unfoldAll() { applyFolds([]) }
+
+    /// Atoms „Fold Level N“: alle Regionen, die genau N Ebenen tief liegen.
+    func fold(level: Int) {
+        let regions = foldRegions()
+        let chosen = regions.filter { region in
+            regions.filter { NSLocationInRange(region.headerRange.location, $0.hidden) }.count == level - 1
+        }
+        applyFolds(chosen.map(\.hidden))
+    }
+
+    /// Nach einer Textänderung die gefalteten Bereiche mitziehen (oder aufheben, wenn die Änderung sie trifft).
+    func adjustFolds(editedRange: NSRange, delta: Int) {
+        guard let layout = foldingLayout, !layout.folds.isEmpty else { return }
+        let oldEnd = NSMaxRange(editedRange) - delta
+        var result: [NSRange] = []
+        for fold in layout.folds {
+            if editedRange.location >= NSMaxRange(fold) { result.append(fold) }
+            else if oldEnd <= fold.location { result.append(NSRange(location: fold.location + delta, length: fold.length)) }
+        }
+        layout.folds = result
+        DispatchQueue.main.async { [weak self] in
+            layout.refreshFolds()
+            self?.needsDisplay = true
+        }
+    }
+}

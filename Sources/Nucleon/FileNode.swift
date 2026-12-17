@@ -8,24 +8,25 @@ struct FileNode: Identifiable, Hashable {
     var name: String { url.lastPathComponent }
     var isDirectory: Bool { children != nil }
 
-    private static let ignored: Set<String> = [".git", "node_modules", ".build", "DerivedData", ".DS_Store"]
-
     static func scan(_ dir: URL, depth: Int = 0, maxDepth: Int = 8) -> [FileNode] {
         guard depth <= maxDepth,
               let items = try? FileManager.default.contentsOfDirectory(
                 at: dir,
                 includingPropertiesForKeys: [.isDirectoryKey],
-                options: [.skipsHiddenFiles]
+                options: []
               ) else { return [] }
 
+        // Wie Atom: Punktdateien sind sichtbar, ausgeblendet wird nur, was in „Ignorierte Namen“ steht.
+        let patterns = Prefs.ignoredPatterns
+        let foldersFirst = Prefs.bool("sortFoldersBeforeFiles")
         return items
-            .filter { !ignored.contains($0.lastPathComponent) }
+            .filter { !Prefs.isIgnored($0.lastPathComponent, patterns: patterns) }
             .map { url -> FileNode in
                 let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
                 return FileNode(url: url, children: isDir ? scan(url, depth: depth + 1, maxDepth: maxDepth) : nil)
             }
             .sorted {
-                if $0.isDirectory != $1.isDirectory { return $0.isDirectory }
+                if foldersFirst && $0.isDirectory != $1.isDirectory { return $0.isDirectory }
                 return $0.name.localizedStandardCompare($1.name) == .orderedAscending
             }
     }

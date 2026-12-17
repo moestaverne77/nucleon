@@ -151,7 +151,7 @@ struct MarkdownPreviewView: NSViewRepresentable {
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = context.coordinator
         web.setValue(false, forKey: "drawsBackground")   // transparent, passt sich dem Fenster an
-        web.setAccessibilityLabel("Markdown-Vorschau")
+        web.setAccessibilityLabel(L("Markdown-Vorschau"))
         return web
     }
 

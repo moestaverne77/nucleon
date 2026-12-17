@@ -28,6 +28,50 @@ final class LineNumberRuler: NSRulerView {
 
     @objc private func refresh() { needsDisplay = true }
 
+    // MARK: Faltung per Klick auf die Randspalte
+
+    private var hovering: Int?
+    private var tracking: NSTrackingArea?
+
+    private func line(at point: NSPoint) -> Int? {
+        guard let tv = textView, let layout = tv.layoutManager, let container = tv.textContainer else { return nil }
+        let local = tv.convert(point, from: self)
+        let origin = tv.textContainerOrigin
+        let index = layout.characterIndex(for: NSPoint(x: 2, y: local.y - origin.y), in: container,
+                                          fractionOfDistanceBetweenInsertionPoints: nil)
+        let ns = tv.string as NSString
+        guard index <= ns.length else { return nil }
+        var number = 1
+        var i = 0
+        while i < min(index, ns.length) { if ns.character(at: i) == 10 { number += 1 }; i += 1 }
+        return number
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let new = line(at: convert(event.locationInWindow, from: nil))
+        if new != hovering { hovering = new; needsDisplay = true }
+    }
+
+    override func mouseExited(with event: NSEvent) { hovering = nil; needsDisplay = true }
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        if point.x < 16, let number = line(at: point), let tv = textView as? FocusingTextView {
+            tv.toggleFold(atLine: number)
+            needsDisplay = true
+        } else {
+            super.mouseDown(with: event)
+        }
+    }
+
     override func drawHashMarksAndLabels(in rect: NSRect) {
         guard let tv = textView, let layout = tv.layoutManager, let container = tv.textContainer,
               let scroll = scrollView else { return }
@@ -59,12 +103,25 @@ final class LineNumberRuler: NSRulerView {
         let glyphRange = layout.glyphRange(forBoundingRect: visible, in: container)
         let charRange = layout.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
 
+        let folds = (layout as? FoldingLayoutManager)?.folds ?? []
+        let regions = (tv as? FocusingTextView)?.foldRegions() ?? []
+        let foldable = Set(regions.map(\.headerLine))
+
         func draw(line: Int, fragment: NSRect) {
             let y = convert(NSPoint(x: 0, y: fragment.minY + origin.y), from: tv).y
             let label = "\(line)" as NSString
             let size = label.size(withAttributes: attributes)
             label.draw(at: NSPoint(x: bounds.maxX - 8 - size.width, y: y + (fragment.height - size.height) / 2),
                        withAttributes: attributes)
+            // Falt-Pfeil: ▸ bei gefalteten, ▾ bei faltbaren Kopfzeilen.
+            if foldable.contains(line) {
+                let isFolded = regions.first { $0.headerLine == line }.map { folds.contains($0.hidden) } ?? false
+                if isFolded || hovering == line {
+                    let mark = (isFolded ? "▸" : "▾") as NSString
+                    let markAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: fontSize - 2), .foregroundColor: NSColor.tertiaryLabelColor]
+                    mark.draw(at: NSPoint(x: 4, y: y + (fragment.height - fontSize) / 2), withAttributes: markAttrs)
+                }
+            }
             if showsMarks, let mark = document.gitMarks[line] {
                 switch mark {
                 case .added: NSColor.systemGreen.setFill()
@@ -90,7 +147,7 @@ final class LineNumberRuler: NSRulerView {
                 let lr = ns.lineRange(for: NSRange(location: index, length: 0))
                 let glyph = layout.glyphIndexForCharacter(at: lr.location)
                 let fragment = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
-                draw(line: line, fragment: fragment)
+                if !folds.contains(where: { NSLocationInRange(lr.location, $0) }) { draw(line: line, fragment: fragment) }
                 index = NSMaxRange(lr)
                 line += 1
             }

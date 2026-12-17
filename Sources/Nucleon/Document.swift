@@ -28,14 +28,16 @@ final class Document: Identifiable {
     let storage: NSTextStorage
 
     var text: String { _ = revision; return storage.string }
-    var name: String { url?.lastPathComponent ?? "Unbenannt" }
+    var name: String { url?.lastPathComponent ?? L("Unbenannt") }
 
     var encodingName: String {
         switch encoding {
         case .utf8: return "UTF-8"
         case .utf16: return "UTF-16"
         case .isoLatin1: return "Latin-1 (Bytes)"
-        default: return "Andere"
+        case .macOSRoman: return "Mac Roman"
+        case .windowsCP1252: return "Windows-1252"
+        default: return L("Andere")
         }
     }
 
@@ -43,6 +45,10 @@ final class Document: Identifiable {
         if let s = String(data: data, encoding: .utf8) { return (s, .utf8) }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]),
            let s = String(data: data, encoding: .utf16) { return (s, .utf16) }
+        // Atoms core.fileEncoding: bevorzugte Kodierung versuchen, bevor Latin-1 (verlustfrei) greift.
+        let preferred = Prefs.defaultEncoding
+        if preferred != .utf8, preferred != .utf16, preferred != .isoLatin1,
+           let s = String(data: data, encoding: preferred) { return (s, preferred) }
         return (String(data: data, encoding: .isoLatin1) ?? "", .isoLatin1)
     }
 
@@ -57,7 +63,7 @@ final class Document: Identifiable {
     /// Leeres, noch nicht gespeichertes Dokument.
     init() {
         url = nil
-        encoding = .utf8
+        encoding = Prefs.defaultEncoding
         storage = NSTextStorage(string: "")
         lineEnding = "LF"
     }
@@ -82,8 +88,18 @@ final class Document: Identifiable {
         var changed = false
         storage.beginEditing()
         if trimTrailing, let regex = try? NSRegularExpression(pattern: #"[ \t]+(?=\r?$)"#, options: .anchorsMatchLines) {
+            let ns = storage.string as NSString
+            let isMarkdown = ["md", "markdown"].contains(syntaxExtension.lowercased())
+            let keepMarkdown = isMarkdown && Prefs.bool("keepMarkdownLinebreakWhitespace")
+            let skipBlank = Prefs.bool("ignoreWhitespaceOnlyLines")
             let matches = regex.matches(in: storage.string, range: NSRange(location: 0, length: storage.length))
             for match in matches.reversed() {          // von hinten, damit die Positionen stimmen
+                let lineStart = ns.lineRange(for: NSRange(location: match.range.location, length: 0)).location
+                let onlyWhitespace = lineStart == match.range.location
+                if skipBlank && onlyWhitespace { continue }
+                // Markdown: zwei Leerzeichen am Zeilenende sind ein harter Umbruch.
+                if keepMarkdown && !onlyWhitespace && match.range.length >= 2
+                    && ns.substring(with: match.range).allSatisfy({ $0 == " " }) { continue }
                 storage.replaceCharacters(in: match.range, with: "")
                 changed = true
             }

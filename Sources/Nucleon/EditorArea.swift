@@ -67,11 +67,11 @@ struct PaneView: View {
                 }
             } else {
                 ContentUnavailableView {
-                    Label("Keine Datei geöffnet", systemImage: "doc.text")
+                    Label(L("Keine Datei geöffnet"), systemImage: "doc.text")
                 } description: {
-                    Text("Wähle eine Datei in der Seitenleiste oder drücke ⌘P.")
+                    Text(L("Wähle eine Datei in der Seitenleiste oder drücke ⌘P."))
                 } actions: {
-                    Button("Datei öffnen …") { workspace.openDialog() }
+                    Button(L("Datei öffnen …")) { workspace.openDialog() }
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { workspace.focusedPaneID = pane.id }
@@ -95,7 +95,7 @@ private struct TabStrip: View {
     let pane: Pane
     let paneIsFocused: Bool
     @AppStorage("showLineNumbers") private var showLineNumbers = true
-    @AppStorage("editorFontSize") private var fontSize = 13.0
+    @AppStorage("editorFontSize") private var fontSize = 14.0
     @State private var contentWidth: CGFloat = 0
     @State private var availableWidth: CGFloat = 0
 
@@ -159,7 +159,7 @@ private struct TabStrip: View {
                 .padding(.horizontal, 8)
                 .frame(height: 30)
                 .background(.bar)
-                .accessibilityLabel("Alle Tabs")
+                .accessibilityLabel(L("Alle Tabs"))
             }
         }
     }
@@ -194,7 +194,7 @@ private struct TabItem: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .accessibilityLabel("\(doc.name) schließen")
+            .accessibilityLabel(L("%@ schließen", doc.name))
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: 220)
@@ -217,7 +217,7 @@ private struct StatusBar: View {
     let pane: Pane
     let document: Document
     @AppStorage("showLineNumbers") private var showLineNumbers = true
-    @AppStorage("editorFontSize") private var fontSize = 13.0
+    @AppStorage("editorFontSize") private var fontSize = 14.0
 
     static let languages: [(name: String, ext: String)] = [
         ("Klartext", "txt"), ("Swift", "swift"), ("JavaScript", "js"), ("TypeScript", "ts"), ("Python", "py"),
@@ -226,14 +226,14 @@ private struct StatusBar: View {
     ]
 
     private var language: String {
-        SyntaxHighlighter.languageName(forExtension: document.syntaxExtension)
+        L(SyntaxHighlighter.languageName(forExtension: document.syntaxExtension))
     }
 
     private var position: String {
         let c = pane.cursor
-        var text = "Zeile \(c.line), Spalte \(c.column)"
-        if c.selectionCount > 1 { text += " · \(c.selectionCount) Auswahlen" }
-        if c.selectionLength > 0 { text += " · \(c.selectionLength) markiert" }
+        var text = Prefs.formatPosition(line: c.line, column: c.column)
+        if c.selectionCount > 1 { text += " · " + L("%d Auswahlen", c.selectionCount) }
+        if c.selectionLength > 0 { text += " · " + L("%d markiert", c.selectionLength) }
         return text
     }
 
@@ -244,28 +244,28 @@ private struct StatusBar: View {
                 workspace.palette = .line
             }
             .buttonStyle(.plain)
-            .help("Gehe zu Zeile (⌃G)")
+            .help(L("Gehe zu Zeile (⌃G)"))
             Spacer()
             Menu(language) {
-                Button("Automatisch nach Dateiendung") { document.languageOverride = nil }
+                Button(L("Automatisch nach Dateiendung")) { document.languageOverride = nil }
                 Divider()
                 ForEach(StatusBar.languages, id: \.ext) { entry in
-                    Button(entry.name) { document.languageOverride = entry.ext }
+                    Button(L(entry.name)) { document.languageOverride = entry.ext }
                 }
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Sprache für Syntax-Hervorhebung wählen")
+            .help(L("Sprache für Syntax-Hervorhebung wählen"))
             Text(document.encodingName)
             Menu(document.lineEnding) {
-                Button("LF (Unix, macOS)") { document.convertLineEndings(to: "LF") }
-                Button("CRLF (Windows)") { document.convertLineEndings(to: "CRLF") }
+                Button(L("LF (Unix, macOS)")) { document.convertLineEndings(to: "LF") }
+                Button(L("CRLF (Windows)")) { document.convertLineEndings(to: "CRLF") }
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Zeilenende umwandeln")
+            .help(L("Zeilenende umwandeln"))
         }
         .font(.caption)
         .foregroundStyle(.secondary)

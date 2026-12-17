@@ -34,22 +34,22 @@ struct QuickOpenView: View {
             return scored.prefix(50).map { $0.1 }
         case .commands:
             let all: [Item] = [
-                Item(id: "open", title: "Ordner öffnen …", subtitle: "⇧⌘O") { workspace.chooseFolder() },
-                Item(id: "save", title: "Speichern", subtitle: "⌘S") { workspace.saveActive() },
-                Item(id: "close", title: "Tab schließen", subtitle: "⌘W") { workspace.closeActive() },
-                Item(id: "inspector", title: "Inspektor ein-/ausblenden", subtitle: "⌥⌘I") { workspace.showsInspector.toggle() },
-                Item(id: "symbols", title: "Gehe zu Symbol …", subtitle: "⌘R") {
+                Item(id: "open", title: L("Ordner öffnen …"), subtitle: "⇧⌘O") { workspace.chooseFolder() },
+                Item(id: "save", title: L("Speichern"), subtitle: "⌘S") { workspace.saveActive() },
+                Item(id: "close", title: L("Tab schließen"), subtitle: "⌘W") { workspace.closeActive() },
+                Item(id: "inspector", title: L("Inspektor ein-/ausblenden"), subtitle: "⌥⌘I") { workspace.showsInspector.toggle() },
+                Item(id: "symbols", title: L("Gehe zu Symbol …"), subtitle: "⌘R") {
                     DispatchQueue.main.async { workspace.palette = .symbols }
                 },
-                Item(id: "preview", title: "Markdown-Vorschau ein-/ausschalten", subtitle: "⌃⇧M") { workspace.toggleMarkdownPreview() },
-                Item(id: "search", title: "In Projekt suchen …", subtitle: "⇧⌘F") {
+                Item(id: "preview", title: L("Markdown-Vorschau ein-/ausschalten"), subtitle: "⌃⇧M") { workspace.toggleMarkdownPreview() },
+                Item(id: "search", title: L("In Projekt suchen …"), subtitle: "⇧⌘F") {
                     DispatchQueue.main.async { workspace.palette = .projectSearch }
                 },
-                Item(id: "splitRight", title: "Bereich rechts teilen", subtitle: "") { workspace.split(.right) },
-                Item(id: "splitDown", title: "Bereich unten teilen", subtitle: "") { workspace.split(.down) },
-                Item(id: "splitRightCopy", title: "Bereich rechts teilen und kopieren", subtitle: "") { workspace.split(.right, move: false) },
-                Item(id: "closePane", title: "Bereich schließen", subtitle: "") { workspace.closePane() },
-                Item(id: "reload", title: "Dateibaum neu laden", subtitle: "") { workspace.reloadTree() },
+                Item(id: "splitRight", title: L("Bereich rechts teilen"), subtitle: "") { workspace.split(.right) },
+                Item(id: "splitDown", title: L("Bereich unten teilen"), subtitle: "") { workspace.split(.down) },
+                Item(id: "splitRightCopy", title: L("Bereich rechts teilen und kopieren"), subtitle: "") { workspace.split(.right, move: false) },
+                Item(id: "closePane", title: L("Bereich schließen"), subtitle: "") { workspace.closePane() },
+                Item(id: "reload", title: L("Dateibaum neu laden"), subtitle: "") { workspace.reloadTree() },
             ]
             return all.filter { FuzzyMatch.score(query: query, in: $0.title) != nil }
         case .projectSearch:
@@ -61,14 +61,14 @@ struct QuickOpenView: View {
                 guard FuzzyMatch.score(query: query, in: symbol.name) != nil else { continue }
                 let line = symbol.line
                 list.append(Item(id: "\(line)-\(symbol.name)", title: symbol.name,
-                                 subtitle: symbol.kind.isEmpty ? "Zeile \(line)" : "\(symbol.kind) · Zeile \(line)") {
+                                 subtitle: symbol.kind.isEmpty ? L("Zeile %d", line) : "\(L(symbol.kind)) · " + L("Zeile %d", line)) {
                     DispatchQueue.main.async { EditorActions.goToLine(line) }
                 })
             }
             return list
         case .line:
             guard let number = Int(query.trimmingCharacters(in: .whitespaces)), number > 0 else { return [] }
-            return [Item(id: "line", title: "Gehe zu Zeile \(number)", subtitle: "") {
+            return [Item(id: "line", title: L("Gehe zu Zeile %d", number), subtitle: "") {
                 // Das Sheet muss erst verschwinden, damit das Editorfenster wieder Key-Window ist.
                 DispatchQueue.main.async { EditorActions.goToLine(number) }
             }]
@@ -118,11 +118,11 @@ struct QuickOpenView: View {
 
     private var placeholder: String {
         switch mode {
-        case .files: return "Datei suchen"
-        case .commands: return "Befehl eingeben"
-        case .line: return "Zeilennummer eingeben"
+        case .files: return L("Datei suchen")
+        case .commands: return L("Befehl eingeben")
+        case .line: return L("Zeilennummer eingeben")
         case .projectSearch: return ""
-        case .symbols: return "Symbol suchen"
+        case .symbols: return L("Symbol suchen")
         }
     }
 

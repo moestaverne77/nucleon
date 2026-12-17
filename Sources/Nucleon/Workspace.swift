@@ -63,8 +63,8 @@ final class Workspace {
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.item]          // jede Datei, egal welcher Typ
         panel.treatsFilePackagesAsDirectories = true // auch Paketinhalte (.app, .pkg) erreichbar
-        panel.message = "Dateien oder Ordner wählen"
-        panel.prompt = "Öffnen"
+        panel.message = L("Dateien oder Ordner wählen")
+        panel.prompt = L("Öffnen")
         guard panel.runModal() == .OK else { return }
         openItems(panel.urls)
     }
@@ -74,8 +74,8 @@ final class Workspace {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.message = "Projektordner wählen (einzelne Dateien öffnest du mit ⌘O)"
-        panel.prompt = "Ordner öffnen"
+        panel.message = L("Projektordner wählen (einzelne Dateien öffnest du mit ⌘O)")
+        panel.prompt = L("Ordner öffnen")
         if panel.runModal() == .OK, let url = panel.url { openFolder(url) }
     }
 
@@ -89,7 +89,7 @@ final class Workspace {
         focusedPaneID = pane.id
         recentFolders.removeAll { $0 == url }
         recentFolders.insert(url, at: 0)
-        recentFolders = Array(recentFolders.prefix(10))
+        recentFolders = Array(recentFolders.prefix(max(1, Prefs.int("reopenProjectMenuCount"))))
         persistRecents()
     }
 
@@ -126,7 +126,7 @@ final class Workspace {
         } else {
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             if size > 200_000_000 {
-                errorMessage = "„\(url.lastPathComponent)“ ist größer als 200 MB und wird nicht geöffnet."
+                errorMessage = L("„%@“ ist größer als 200 MB und wird nicht geöffnet.", url.lastPathComponent)
                 return
             }
             do {
@@ -135,7 +135,7 @@ final class Workspace {
                 pane.activeID = doc.id
                 refreshGit(doc)
             } catch {
-                errorMessage = "„\(url.lastPathComponent)“ konnte nicht gelesen werden: \(error.localizedDescription)"
+                errorMessage = L("„%@“ konnte nicht gelesen werden: %@", url.lastPathComponent, error.localizedDescription)
                 return
             }
         }
@@ -211,14 +211,14 @@ final class Workspace {
                              finalNewline: defaults.bool(forKey: "ensureFinalNewline"))
         do {
             guard let data = doc.text.data(using: doc.encoding) else {
-                errorMessage = "Der Text lässt sich nicht in \(doc.encodingName) speichern."
+                errorMessage = L("Der Text lässt sich nicht in %@ speichern.", doc.encodingName)
                 return
             }
             try data.write(to: url, options: .atomic)
             doc.isDirty = false
             refreshGit(doc)
         } catch {
-            errorMessage = "Speichern fehlgeschlagen: \(error.localizedDescription)"
+            errorMessage = L("Speichern fehlgeschlagen: %@", error.localizedDescription)
         }
     }
 
@@ -229,12 +229,12 @@ final class Workspace {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = docs.count == 1
-            ? "„\(docs[0].name)“ hat ungesicherte Änderungen."
-            : "\(docs.count) Dokumente haben ungesicherte Änderungen."
-        alert.informativeText = "Möchtest du sie sichern, bevor du schließt?"
-        alert.addButton(withTitle: "Sichern")
-        alert.addButton(withTitle: "Nicht sichern")
-        alert.addButton(withTitle: "Abbrechen")
+            ? L("„%@“ hat ungesicherte Änderungen.", docs[0].name)
+            : L("%d Dokumente haben ungesicherte Änderungen.", docs.count)
+        alert.informativeText = L("Möchtest du sie sichern, bevor du schließt?")
+        alert.addButton(withTitle: L("Sichern"))
+        alert.addButton(withTitle: L("Nicht sichern"))
+        alert.addButton(withTitle: L("Abbrechen"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             for doc in docs { save(doc) }
@@ -367,7 +367,7 @@ final class Workspace {
             let link = GitDiff.githubURL(for: url, line: line)
             DispatchQueue.main.async {
                 guard let link else {
-                    self.errorMessage = "Für diese Datei wurde kein GitHub-Repository gefunden."
+                    self.errorMessage = L("Für diese Datei wurde kein GitHub-Repository gefunden.")
                     return
                 }
                 if copyOnly {
@@ -484,7 +484,7 @@ extension Workspace {
         field.stringValue = defaultValue
         alert.accessoryView = field
         alert.addButton(withTitle: confirm)
-        alert.addButton(withTitle: "Abbrechen")
+        alert.addButton(withTitle: L("Abbrechen"))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }
         let value = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -493,43 +493,43 @@ extension Workspace {
 
     private func validName(_ name: String) -> Bool {
         if name.contains("/") || name.contains(":") || name == "." || name == ".." {
-            errorMessage = "Der Name darf weder „/“ noch „:“ enthalten."
+            errorMessage = L("Der Name darf weder „/“ noch „:“ enthalten.")
             return false
         }
         return true
     }
 
     func promptNewFile(in directory: URL) {
-        guard let name = Workspace.promptText(title: "Neue Datei", message: "Name der Datei in „\(directory.lastPathComponent)“:", confirm: "Anlegen"),
+        guard let name = Workspace.promptText(title: L("Neue Datei"), message: L("Name der Datei in „%@“:", directory.lastPathComponent), confirm: L("Anlegen")),
               validName(name) else { return }
         let url = directory.appendingPathComponent(name)
-        guard !FileManager.default.fileExists(atPath: url.path) else { errorMessage = "„\(name)“ gibt es schon."; return }
+        guard !FileManager.default.fileExists(atPath: url.path) else { errorMessage = L("„%@“ gibt es schon.", name); return }
         do {
             try Data().write(to: url)
             reloadTree()
             open(url)
-        } catch { errorMessage = "Anlegen fehlgeschlagen: \(error.localizedDescription)" }
+        } catch { errorMessage = L("Anlegen fehlgeschlagen: %@", error.localizedDescription) }
     }
 
     func promptNewFolder(in directory: URL) {
-        guard let name = Workspace.promptText(title: "Neuer Ordner", message: "Name des Ordners in „\(directory.lastPathComponent)“:", confirm: "Anlegen"),
+        guard let name = Workspace.promptText(title: L("Neuer Ordner"), message: L("Name des Ordners in „%@“:", directory.lastPathComponent), confirm: L("Anlegen")),
               validName(name) else { return }
         do {
             try FileManager.default.createDirectory(at: directory.appendingPathComponent(name), withIntermediateDirectories: false)
             reloadTree()
-        } catch { errorMessage = "Anlegen fehlgeschlagen: \(error.localizedDescription)" }
+        } catch { errorMessage = L("Anlegen fehlgeschlagen: %@", error.localizedDescription) }
     }
 
     func promptRename(_ url: URL) {
-        guard let name = Workspace.promptText(title: "Umbenennen", defaultValue: url.lastPathComponent, confirm: "Umbenennen"),
+        guard let name = Workspace.promptText(title: L("Umbenennen"), defaultValue: url.lastPathComponent, confirm: L("Umbenennen")),
               name != url.lastPathComponent, validName(name) else { return }
         let target = url.deletingLastPathComponent().appendingPathComponent(name)
-        guard !FileManager.default.fileExists(atPath: target.path) else { errorMessage = "„\(name)“ gibt es schon."; return }
+        guard !FileManager.default.fileExists(atPath: target.path) else { errorMessage = L("„%@“ gibt es schon.", name); return }
         do {
             try FileManager.default.moveItem(at: url, to: target)
             fileMoved(from: url, to: target)
             reloadTree()
-        } catch { errorMessage = "Umbenennen fehlgeschlagen: \(error.localizedDescription)" }
+        } catch { errorMessage = L("Umbenennen fehlgeschlagen: %@", error.localizedDescription) }
     }
 
     func duplicate(_ url: URL) {
@@ -538,14 +538,14 @@ extension Workspace {
         var counter = 1
         var target: URL
         repeat {
-            let suffix = counter == 1 ? " Kopie" : " Kopie \(counter)"
+            let suffix = counter == 1 ? " " + L("Kopie") : " " + L("Kopie") + " \(counter)"
             target = url.deletingLastPathComponent().appendingPathComponent(base + suffix + (ext.isEmpty ? "" : "." + ext))
             counter += 1
         } while FileManager.default.fileExists(atPath: target.path)
         do {
             try FileManager.default.copyItem(at: url, to: target)
             reloadTree()
-        } catch { errorMessage = "Duplizieren fehlgeschlagen: \(error.localizedDescription)" }
+        } catch { errorMessage = L("Duplizieren fehlgeschlagen: %@", error.localizedDescription) }
     }
 
     /// Legt in den Papierkorb (wiederherstellbar). Offene Tabs der Datei bleiben stehen.
@@ -553,7 +553,7 @@ extension Workspace {
         do {
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
             reloadTree()
-        } catch { errorMessage = "Papierkorb fehlgeschlagen: \(error.localizedDescription)" }
+        } catch { errorMessage = L("Papierkorb fehlgeschlagen: %@", error.localizedDescription) }
     }
 
     /// Offene Dokumente folgen einer umbenannten Datei oder einem umbenannten Ordner.

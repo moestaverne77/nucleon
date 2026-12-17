@@ -2,10 +2,10 @@ import AppKit
 
 /// Regelbasiertes Syntax-Highlighting über temporäre Attribute des Layout-Managers.
 /// Der Text selbst bleibt unverändert; Farben sind semantische Systemfarben und passen sich Hell/Dunkel an.
-enum TokenKind {
+enum TokenKind: CaseIterable {
     case keyword, type, string, number, comment, function, constant, property
 
-    var color: NSColor {
+    var systemColor: NSColor {
         switch self {
         case .keyword: return .systemPink
         case .type:    return .systemPurple
@@ -17,6 +17,8 @@ enum TokenKind {
         case .property: return .systemIndigo
         }
     }
+
+    var color: NSColor { Theme.current.color(for: self) }
 }
 
 struct SyntaxRule {

@@ -9,13 +9,13 @@ struct SidebarView: View {
         Group {
             if workspace.root == nil {
                 ContentUnavailableView {
-                    Label("Kein Ordner", systemImage: "folder")
+                    Label(L("Kein Ordner"), systemImage: "folder")
                 } description: {
-                    Text("Öffne einen Projektordner, um Dateien zu sehen.")
+                    Text(L("Öffne einen Projektordner, um Dateien zu sehen."))
                 } actions: {
                     VStack(spacing: 8) {
-                        Button("Ordner öffnen …") { workspace.chooseFolder() }
-                        Button("Datei öffnen …") { workspace.openDialog() }
+                        Button(L("Ordner öffnen …")) { workspace.chooseFolder() }
+                        Button(L("Datei öffnen …")) { workspace.openDialog() }
                     }
                 }
             } else {
@@ -27,10 +27,10 @@ struct SidebarView: View {
                     if let url = urls.first {
                         itemMenu(for: url)
                     } else if let root = workspace.root {
-                        Button("Neue Datei …") { workspace.promptNewFile(in: root) }
-                        Button("Neuer Ordner …") { workspace.promptNewFolder(in: root) }
+                        Button(L("Neue Datei …")) { workspace.promptNewFile(in: root) }
+                        Button(L("Neuer Ordner …")) { workspace.promptNewFolder(in: root) }
                         Divider()
-                        Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([root]) }
+                        Button(L("Im Finder zeigen")) { NSWorkspace.shared.activateFileViewerSelecting([root]) }
                     }
                 }
                 .onChange(of: selection) { _, url in
@@ -45,19 +45,19 @@ struct SidebarView: View {
     private func itemMenu(for url: URL) -> some View {
         let isDirectory = find(url, in: workspace.tree)?.isDirectory ?? false
         let parent = isDirectory ? url : url.deletingLastPathComponent()
-        Button("Neue Datei …") { workspace.promptNewFile(in: parent) }
-        Button("Neuer Ordner …") { workspace.promptNewFolder(in: parent) }
+        Button(L("Neue Datei …")) { workspace.promptNewFile(in: parent) }
+        Button(L("Neuer Ordner …")) { workspace.promptNewFolder(in: parent) }
         Divider()
-        Button("Umbenennen …") { workspace.promptRename(url) }
-        Button("Duplizieren") { workspace.duplicate(url) }
+        Button(L("Umbenennen …")) { workspace.promptRename(url) }
+        Button(L("Duplizieren")) { workspace.duplicate(url) }
         Divider()
-        Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-        Button("Pfad kopieren") {
+        Button(L("Im Finder zeigen")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        Button(L("Pfad kopieren")) {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url.path, forType: .string)
         }
         Divider()
-        Button("In den Papierkorb legen", role: .destructive) { workspace.trash(url) }
+        Button(L("In den Papierkorb legen"), role: .destructive) { workspace.trash(url) }
     }
 
     private func find(_ url: URL, in nodes: [FileNode]) -> FileNode? {

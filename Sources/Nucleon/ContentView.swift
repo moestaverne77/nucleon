@@ -25,10 +25,10 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button("Datei öffnen", systemImage: "magnifyingglass") { workspace.palette = .files }
-                    .help("Datei öffnen (⌘P)")
-                Button("Inspektor", systemImage: "sidebar.trailing") { workspace.showsInspector.toggle() }
-                    .help("Inspektor ein- oder ausblenden (⌥⌘I)")
+                Button(L("Datei öffnen"), systemImage: "magnifyingglass") { workspace.palette = .files }
+                    .help(L("Datei öffnen (⌘P)"))
+                Button(L("Inspektor"), systemImage: "sidebar.trailing") { workspace.showsInspector.toggle() }
+                    .help(L("Inspektor ein- oder ausblenden (⌥⌘I)"))
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -42,7 +42,7 @@ struct ContentView: View {
                 QuickOpenView(mode: mode)
             }
         }
-        .alert("Fehler", isPresented: Binding(
+        .alert(L("Fehler"), isPresented: Binding(
             get: { workspace.errorMessage != nil },
             set: { if !$0 { workspace.errorMessage = nil } }
         )) {

@@ -1,20 +1,8 @@
 import SwiftUI
 import AppKit
 
-/// Textansicht, die ihren Bereich als fokussiert meldet, sobald sie die Tastatur übernimmt.
-final class FocusingTextView: NSTextView {
-    var onFocus: (() -> Void)?
-    var paneID: UUID?
-
-    override func becomeFirstResponder() -> Bool {
-        let accepted = super.becomeFirstResponder()
-        if accepted { onFocus?() }
-        return accepted
-    }
-}
-
 /// NSTextView mit gemeinsamem Textspeicher, Zeilennummern, Git-Markierungen und Klammerabgleich.
-/// Semantische Systemfarben und Monospace-Systemschrift.
+/// Semantische Systemfarben und Monospace-Systemschrift; Verhalten und Maße nach Atoms Einstellungen.
 struct EditorTextView: NSViewRepresentable {
     let document: Document
     let pane: Pane
@@ -22,18 +10,26 @@ struct EditorTextView: NSViewRepresentable {
     let onFocus: () -> Void
     let onFocusHandled: () -> Void
 
-    @AppStorage("editorFontSize") private var fontSize = 13.0
+    @AppStorage("editorFontSize") private var fontSize = 14.0
+    @AppStorage("editorFontFamily") private var fontFamily = ""
+    @AppStorage("editorLineHeight") private var lineHeight = 1.5
+    @AppStorage("editorTabLength") private var tabLength = 2
     @AppStorage("editorWrapLines") private var wrapLines = true
+    @AppStorage("editorWrapAtPreferred") private var wrapAtPreferred = false
+    @AppStorage("editorPreferredLineLength") private var preferredLineLength = 80
+    @AppStorage("editorShowInvisibles") private var showInvisibles = false
+    @AppStorage("wrapGuideColumn") private var wrapGuideColumn = 80
     @AppStorage("showLineNumbers") private var showLineNumbers = true
     @AppStorage("showGitMarks") private var showGitMarks = true
     @AppStorage("matchBrackets") private var matchBrackets = true
     @AppStorage("spellCheck") private var spellCheck = false
+    @AppStorage("colorTheme") private var colorTheme = "system"
 
     func makeCoordinator() -> Coordinator { Coordinator(document, pane: pane) }
 
     func makeNSView(context: Context) -> NSScrollView {
         // Eigener Layout-Manager pro Ansicht, der Textspeicher gehört dem Dokument.
-        let layout = NSLayoutManager()
+        let layout = FoldingLayoutManager()
         document.storage.addLayoutManager(layout)
         let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
         container.widthTracksTextView = true
@@ -56,11 +52,12 @@ struct EditorTextView: NSViewRepresentable {
         tv.textContainerInset = NSSize(width: 8, height: 10)
         tv.drawsBackground = false
         tv.textColor = .textColor
-        tv.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        tv.font = Prefs.font(size: fontSize)
         tv.delegate = context.coordinator
         tv.setAccessibilityLabel(document.name)
         tv.paneID = pane.id
         tv.onFocus = onFocus
+        tv.snippetExtension = document.syntaxExtension
 
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
@@ -82,15 +79,53 @@ struct EditorTextView: NSViewRepresentable {
               let container = tv.textContainer else { return }
         tv.onFocus = onFocus
         tv.paneID = pane.id
+        tv.snippetExtension = document.syntaxExtension
+        tv.wrapGuideColumn = max(0, wrapGuideColumn)
         context.coordinator.matchBrackets = matchBrackets
         if tv.isContinuousSpellCheckingEnabled != spellCheck { tv.isContinuousSpellCheckingEnabled = spellCheck }
+        tv.layoutManager?.showsInvisibleCharacters = showInvisibles
+        tv.layoutManager?.showsControlCharacters = showInvisibles
 
-        let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
-        if tv.font != font { tv.font = font }
+        // Schrift, Zeilenhöhe, Tabbreite und Farbschema nur neu setzen, wenn sich etwas geändert hat.
+        let theme = Theme.current
+        let font = Prefs.font(size: fontSize)
+        let styleKey = "\(font.fontName)|\(fontSize)|\(lineHeight)|\(tabLength)|\(theme.id)"
+        if context.coordinator.styleKey != styleKey {
+            context.coordinator.styleKey = styleKey
+            tv.font = font
+            let advance = ("M" as NSString).size(withAttributes: [.font: font]).width
+            let style = NSMutableParagraphStyle()
+            style.lineSpacing = max(0, CGFloat(lineHeight) - 1) * (font.ascender - font.descender + font.leading)
+            style.tabStops = []
+            style.defaultTabInterval = advance * CGFloat(max(1, tabLength))
+            tv.defaultParagraphStyle = style
+            var typing = tv.typingAttributes
+            typing[.paragraphStyle] = style
+            typing[.font] = font
+            tv.typingAttributes = typing
+            if let storage = tv.textStorage, storage.length > 0 {
+                storage.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: storage.length))
+            }
+            tv.textColor = theme.foreground ?? .textColor
+            tv.insertionPointColor = theme.foreground ?? .controlTextColor
+            tv.drawsBackground = theme.background != nil
+            if let bg = theme.background { tv.backgroundColor = bg }
+            scroll.drawsBackground = theme.background != nil
+            if let bg = theme.background { scroll.backgroundColor = bg }
+            context.coordinator.highlight()
+        }
 
         if wrapLines {
             tv.isHorizontallyResizable = false
-            container.widthTracksTextView = true
+            if wrapAtPreferred {
+                // Umbruch bei der „bevorzugten Zeilenlänge“ statt an der Fensterbreite.
+                let advance = ("M" as NSString).size(withAttributes: [.font: font]).width
+                container.widthTracksTextView = false
+                container.containerSize = NSSize(width: advance * CGFloat(max(1, preferredLineLength)) + container.lineFragmentPadding * 2,
+                                                 height: CGFloat.greatestFiniteMagnitude)
+            } else {
+                container.widthTracksTextView = true
+            }
             scroll.hasHorizontalScroller = false
         } else {
             tv.isHorizontallyResizable = true
@@ -131,6 +166,7 @@ struct EditorTextView: NSViewRepresentable {
         private let treeSitter: TreeSitterHighlighter?
         private var pending: DispatchWorkItem?
         private var bracketRanges: [NSRange] = []
+        var styleKey = ""
 
         init(_ document: Document, pane: Pane) {
             self.document = document
@@ -156,6 +192,8 @@ struct EditorTextView: NSViewRepresentable {
                 guard let self, self.document.storage.editedMask.contains(.editedCharacters) else { return }
                 self.document.isDirty = true
                 self.document.revision += 1
+                (self.textView as? FocusingTextView)?.adjustFolds(editedRange: self.document.storage.editedRange,
+                                                                    delta: self.document.storage.changeInLength)
                 self.scheduleHighlight()
             }
         }

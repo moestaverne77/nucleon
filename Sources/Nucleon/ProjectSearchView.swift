@@ -32,18 +32,18 @@ struct ProjectSearchView: View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
                 HStack {
-                    TextField("In Projekt suchen", text: $options.query)
+                    TextField(L("In Projekt suchen"), text: $options.query)
                         .textFieldStyle(.roundedBorder)
                         .focused($focused)
                         .onKeyPress(.escape) { dismiss(); return .handled }
-                    Toggle("Aa", isOn: $options.caseSensitive).toggleStyle(.button).help("Groß-/Kleinschreibung beachten")
-                    Toggle(".*", isOn: $options.regex).toggleStyle(.button).help("Regulärer Ausdruck")
-                    Toggle("Wort", isOn: $options.wholeWord).toggleStyle(.button).help("Nur ganze Wörter")
+                    Toggle("Aa", isOn: $options.caseSensitive).toggleStyle(.button).help(L("Groß-/Kleinschreibung beachten"))
+                    Toggle(".*", isOn: $options.regex).toggleStyle(.button).help(L("Regulärer Ausdruck"))
+                    Toggle(L("Wort"), isOn: $options.wholeWord).toggleStyle(.button).help(L("Nur ganze Wörter"))
                 }
                 HStack {
-                    TextField("Ersetzen durch", text: $replacement)
+                    TextField(L("Ersetzen durch"), text: $replacement)
                         .textFieldStyle(.roundedBorder)
-                    Button("Alle ersetzen") { replaceAll() }
+                    Button(L("Alle ersetzen")) { replaceAll() }
                         .disabled(matches.isEmpty)
                 }
             }
@@ -52,10 +52,10 @@ struct ProjectSearchView: View {
             Divider()
 
             if workspace.root == nil {
-                ContentUnavailableView("Kein Projekt", systemImage: "folder",
-                                       description: Text("Öffne zuerst einen Ordner (⇧⌘O)."))
+                ContentUnavailableView(L("Kein Projekt"), systemImage: "folder",
+                                       description: Text(L("Öffne zuerst einen Ordner (⇧⌘O).")))
             } else if matches.isEmpty {
-                ContentUnavailableView(options.query.isEmpty ? "Suchbegriff eingeben" : (isSearching ? "Suche läuft …" : "Keine Treffer"),
+                ContentUnavailableView(options.query.isEmpty ? L("Suchbegriff eingeben") : (isSearching ? L("Suche läuft …") : L("Keine Treffer")),
                                        systemImage: "magnifyingglass")
             } else {
                 List {
@@ -103,7 +103,7 @@ struct ProjectSearchView: View {
         guard !matches.isEmpty else { return "" }
         let files = Set(matches.map(\.url)).count
         let more = matches.count >= ProjectSearch.maxMatches ? "+" : ""
-        return "\(matches.count)\(more) Treffer in \(files) Dateien"
+        return L("%@ Treffer in %d Dateien", "\(matches.count)\(more)", files)
     }
 
     private func runSearch() async {
@@ -134,17 +134,17 @@ struct ProjectSearchView: View {
         let fileCount = Set(matches.map(\.url)).count
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "\(count) Treffer in \(fileCount) Dateien ersetzen?"
-        alert.informativeText = "Die Dateien werden direkt auf der Platte geändert. Das lässt sich nicht rückgängig machen."
-        alert.addButton(withTitle: "Ersetzen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.messageText = L("%d Treffer in %d Dateien ersetzen?", count, fileCount)
+        alert.informativeText = L("Die Dateien werden direkt auf der Platte geändert. Das lässt sich nicht rückgängig machen.")
+        alert.addButton(withTitle: L("Ersetzen"))
+        alert.addButton(withTitle: L("Abbrechen"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
         let dirty = Set(workspace.documents.filter(\.isDirty).compactMap(\.url))
         let result = ProjectSearch.replaceAll(files: files, options: options, replacement: replacement, skipping: dirty)
         workspace.reloadOpenDocuments(Set(result.changed))
-        var message = "\(result.count) Ersetzungen in \(result.changed.count) Dateien."
-        if result.skipped > 0 { message += " \(result.skipped) Dateien übersprungen (ungesicherte Änderungen oder nicht schreibbar)." }
+        var message = L("%d Ersetzungen in %d Dateien.", result.count, result.changed.count)
+        if result.skipped > 0 { message += " " + L("%d Dateien übersprungen (ungesicherte Änderungen oder nicht schreibbar).", result.skipped) }
         matches = []
         status = message
     }
