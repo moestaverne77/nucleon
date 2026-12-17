@@ -1,9 +1,12 @@
 import SwiftUI
+import AppKit
 
-/// Pane-Map: ganzhohe Seitenleiste | durchgehende Editorfläche | optionaler Inspektor.
-/// Keine eigenen Rahmen, Karten oder Materialien – Fenster, Split-View und Toolbar liefern die Struktur.
+/// Pane-Map: ganzhohe Seitenleiste | Editorbereiche (teilbar) | optionaler Inspektor.
+/// Jedes Fenster besitzt einen eigenen `Workspace`; sein Zustand wird pro Fenster gesichert (`SceneStorage`).
 struct ContentView: View {
-    @Environment(Workspace.self) private var workspace
+    @State private var workspace = Workspace()
+    @SceneStorage("workspaceState") private var savedState = ""
+    @State private var restored = false
 
     var body: some View {
         @Bindable var ws = workspace
@@ -33,7 +36,11 @@ struct ContentView: View {
             return !urls.isEmpty
         }
         .sheet(item: $ws.palette) { mode in
-            QuickOpenView(mode: mode)
+            if mode == .projectSearch {
+                ProjectSearchView()
+            } else {
+                QuickOpenView(mode: mode)
+            }
         }
         .alert("Fehler", isPresented: Binding(
             get: { workspace.errorMessage != nil },
@@ -43,5 +50,50 @@ struct ContentView: View {
         } message: {
             Text(workspace.errorMessage ?? "")
         }
+        .environment(workspace)
+        .focusedSceneValue(workspace)
+        .background(WindowAccessor { window in track(window) })
+        .onAppear(perform: restoreState)
+        .onChange(of: workspace.snapshot()) { _, snapshot in
+            guard restored, let data = try? JSONEncoder().encode(snapshot) else { return }
+            savedState = String(decoding: data, as: UTF8.self)
+        }
     }
+
+    private func restoreState() {
+        guard !restored else { return }
+        Workspace.registry.add(workspace)
+        if let data = savedState.data(using: .utf8), !savedState.isEmpty,
+           let snapshot = try? JSONDecoder().decode(Workspace.Snapshot.self, from: data) {
+            workspace.restore(snapshot)
+        }
+        restored = true
+        if !Workspace.pendingURLs.isEmpty {
+            workspace.openItems(Workspace.pendingURLs)
+            Workspace.pendingURLs = []
+        }
+    }
+
+    /// Merkt sich das Fenster, das zuletzt Key-Window war.
+    private func track(_ window: NSWindow) {
+        if window.isKeyWindow { Workspace.frontmost = workspace }
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak workspace] _ in
+            Workspace.frontmost = workspace
+        }
+    }
+}
+
+/// Gibt das NSWindow der umgebenden SwiftUI-Ansicht heraus.
+private struct WindowAccessor: NSViewRepresentable {
+    let onWindow: (NSWindow) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            if let window = view.window { onWindow(window) }
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }

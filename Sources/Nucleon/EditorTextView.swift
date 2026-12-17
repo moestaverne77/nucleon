@@ -1,19 +1,49 @@
 import SwiftUI
 import AppKit
 
-/// NSTextView mit semantischen Systemfarben und Monospace-Systemschrift.
+/// Textansicht, die ihren Bereich als fokussiert meldet, sobald sie die Tastatur übernimmt.
+final class FocusingTextView: NSTextView {
+    var onFocus: (() -> Void)?
+    var paneID: UUID?
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { onFocus?() }
+        return accepted
+    }
+}
+
+/// NSTextView mit gemeinsamem Textspeicher, Zeilennummern, Git-Markierungen und Klammerabgleich.
+/// Semantische Systemfarben und Monospace-Systemschrift.
 struct EditorTextView: NSViewRepresentable {
     let document: Document
+    let paneID: UUID
+    let wantsFocus: Bool
+    let onFocus: () -> Void
+    let onFocusHandled: () -> Void
+
     @AppStorage("editorFontSize") private var fontSize = 13.0
     @AppStorage("editorWrapLines") private var wrapLines = true
+    @AppStorage("showLineNumbers") private var showLineNumbers = true
+    @AppStorage("showGitMarks") private var showGitMarks = true
+    @AppStorage("matchBrackets") private var matchBrackets = true
 
     func makeCoordinator() -> Coordinator { Coordinator(document) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSTextView.scrollableTextView()
-        scroll.drawsBackground = false
-        let tv = scroll.documentView as! NSTextView
-        tv.delegate = context.coordinator
+        // Eigener Layout-Manager pro Ansicht, der Textspeicher gehört dem Dokument.
+        let layout = NSLayoutManager()
+        document.storage.addLayoutManager(layout)
+        let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = true
+        layout.addTextContainer(container)
+
+        let tv = FocusingTextView(frame: .zero, textContainer: container)
+        tv.minSize = NSSize(width: 0, height: 0)
+        tv.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        tv.isVerticallyResizable = true
+        tv.isHorizontallyResizable = false
+        tv.autoresizingMask = [.width]
         tv.isRichText = false
         tv.allowsUndo = true
         tv.usesFindBar = true
@@ -22,37 +52,81 @@ struct EditorTextView: NSViewRepresentable {
         tv.isAutomaticDashSubstitutionEnabled = false
         tv.isAutomaticSpellingCorrectionEnabled = false
         tv.isAutomaticTextReplacementEnabled = false
-        tv.textContainerInset = NSSize(width: 12, height: 10)
-        tv.textColor = .textColor
+        tv.textContainerInset = NSSize(width: 8, height: 10)
         tv.drawsBackground = false
-        tv.string = document.text
+        tv.textColor = .textColor
+        tv.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        tv.delegate = context.coordinator
         tv.setAccessibilityLabel(document.name)
-        context.coordinator.textView = tv
-        context.coordinator.highlight()
+        tv.paneID = paneID
+        tv.onFocus = onFocus
+
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.drawsBackground = false
+        scroll.documentView = tv
+
+        let ruler = LineNumberRuler(scrollView: scroll, textView: tv, document: document)
+        scroll.verticalRulerView = ruler
+        scroll.hasVerticalRuler = true
+        scroll.rulersVisible = showLineNumbers
+
+        context.coordinator.attach(textView: tv, layoutManager: layout)
         return scroll
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        guard let tv = scroll.documentView as? NSTextView else { return }
-        tv.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        guard let tv = scroll.documentView as? FocusingTextView,
+              let container = tv.textContainer else { return }
+        tv.onFocus = onFocus
+        tv.paneID = paneID
+        context.coordinator.matchBrackets = matchBrackets
+
+        let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        if tv.font != font { tv.font = font }
 
         if wrapLines {
             tv.isHorizontallyResizable = false
-            tv.textContainer?.widthTracksTextView = true
+            container.widthTracksTextView = true
             scroll.hasHorizontalScroller = false
         } else {
             tv.isHorizontallyResizable = true
-            tv.textContainer?.widthTracksTextView = false
-            tv.textContainer?.containerSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+            container.widthTracksTextView = false
+            container.containerSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
             scroll.hasHorizontalScroller = true
+        }
+
+        scroll.rulersVisible = showLineNumbers
+        if let ruler = scroll.verticalRulerView as? LineNumberRuler {
+            ruler.showsMarks = showGitMarks
+            ruler.fontSize = CGFloat(fontSize)
+            ruler.needsDisplay = true
+        }
+
+        if wantsFocus {
+            DispatchQueue.main.async {
+                tv.window?.makeFirstResponder(tv)
+                onFocusHandled()
+            }
         }
     }
 
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        coordinator.detach()
+    }
+
+    // MARK: Coordinator
+
     final class Coordinator: NSObject, NSTextViewDelegate {
         let document: Document
-        weak var textView: NSTextView?
+        var matchBrackets = true
+        private weak var textView: NSTextView?
+        private var layoutManager: NSLayoutManager?
+        private var observer: NSObjectProtocol?
         private let rules: [SyntaxRule]
         private var pending: DispatchWorkItem?
+        private var bracketRanges: [NSRange] = []
 
         init(_ document: Document) {
             self.document = document
@@ -61,6 +135,31 @@ struct EditorTextView: NSViewRepresentable {
             } else {
                 rules = []
             }
+        }
+
+        func attach(textView: NSTextView, layoutManager: NSLayoutManager) {
+            self.textView = textView
+            self.layoutManager = layoutManager
+            highlight()
+            // Änderungen am gemeinsamen Textspeicher (auch aus einer anderen Ansicht) markieren und neu einfärben.
+            observer = NotificationCenter.default.addObserver(
+                forName: NSTextStorage.didProcessEditingNotification,
+                object: document.storage,
+                queue: nil
+            ) { [weak self] _ in
+                guard let self, self.document.storage.editedMask.contains(.editedCharacters) else { return }
+                self.document.isDirty = true
+                self.document.revision += 1
+                self.scheduleHighlight()
+            }
+        }
+
+        func detach() {
+            pending?.cancel()
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            if let layoutManager { document.storage.removeLayoutManager(layoutManager) }
+            layoutManager = nil
         }
 
         func highlight() {
@@ -75,11 +174,62 @@ struct EditorTextView: NSViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
         }
 
-        func textDidChange(_ notification: Notification) {
+        func textViewDidChangeSelection(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
-            document.text = tv.string
-            document.isDirty = true
-            scheduleHighlight()
+            if tv.window?.firstResponder === tv { document.updateCursor(in: tv) }
+            updateBracketMatch(in: tv)
+        }
+
+        // MARK: Klammerabgleich
+
+        private func updateBracketMatch(in tv: NSTextView) {
+            guard let layout = tv.layoutManager else { return }
+            let length = (tv.string as NSString).length
+            for range in bracketRanges where NSMaxRange(range) <= length {
+                layout.removeTemporaryAttribute(.backgroundColor, forCharacterRange: range)
+            }
+            bracketRanges = []
+
+            let selections = tv.selectedRanges.map(\.rangeValue)
+            guard matchBrackets, selections.count == 1, selections[0].length == 0 else { return }
+            let ns = tv.string as NSString
+            let caret = selections[0].location
+            let pairs: [unichar: unichar] = [40: 41, 91: 93, 123: 125]          // ( [ {  →  ) ] }
+            let reverse: [unichar: unichar] = [41: 40, 93: 91, 125: 123]
+            let limit = 20_000
+
+            for index in [caret - 1, caret] where index >= 0 && index < ns.length {
+                let ch = ns.character(at: index)
+                var match: Int?
+                if let close = pairs[ch] {
+                    var depth = 0
+                    var i = index + 1
+                    while i < ns.length && i - index < limit {
+                        let c = ns.character(at: i)
+                        if c == ch { depth += 1 }
+                        else if c == close { if depth == 0 { match = i; break }; depth -= 1 }
+                        i += 1
+                    }
+                } else if let open = reverse[ch] {
+                    var depth = 0
+                    var i = index - 1
+                    while i >= 0 && index - i < limit {
+                        let c = ns.character(at: i)
+                        if c == ch { depth += 1 }
+                        else if c == open { if depth == 0 { match = i; break }; depth -= 1 }
+                        i -= 1
+                    }
+                }
+                if let match {
+                    bracketRanges = [NSRange(location: index, length: 1), NSRange(location: match, length: 1)]
+                    for range in bracketRanges {
+                        layout.addTemporaryAttribute(.backgroundColor,
+                                                     value: NSColor.systemYellow.withAlphaComponent(0.35),
+                                                     forCharacterRange: range)
+                    }
+                    return
+                }
+            }
         }
     }
 }

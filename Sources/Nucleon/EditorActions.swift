@@ -3,9 +3,19 @@ import AppKit
 /// Bearbeitungsbefehle für das Menü. Sie wirken auf den aktuellen Texteditor (First Responder)
 /// und laufen über `shouldChangeText`/`didChangeText`, damit Undo, „geändert“-Status und Highlighting funktionieren.
 enum EditorActions {
+    /// Der Editor mit Tastaturfokus – oder, wenn der Fokus woanders liegt (Seitenleiste), der Editor des fokussierten Bereichs.
     static var textView: NSTextView? {
-        guard let tv = NSApp.keyWindow?.firstResponder as? NSTextView, !tv.isFieldEditor, tv.isEditable else { return nil }
-        return tv
+        guard let window = NSApp.keyWindow else { return nil }
+        if let tv = window.firstResponder as? NSTextView, !tv.isFieldEditor, tv.isEditable { return tv }
+        let candidates = editors(in: window.contentView)
+        let focused = Workspace.frontmost?.focusedPaneID
+        return candidates.first { $0.paneID == focused } ?? candidates.first
+    }
+
+    private static func editors(in view: NSView?) -> [FocusingTextView] {
+        guard let view else { return [] }
+        if let tv = view as? FocusingTextView { return [tv] }
+        return view.subviews.flatMap { editors(in: $0) }
     }
 
     /// Schickt eine Standardaktion die Responder-Kette entlang (wie ein Tastaturkürzel).
@@ -126,6 +136,99 @@ enum EditorActions {
         guard range.length > 0 else { return }
         let result = transform((tv.string as NSString).substring(with: range))
         replace(tv, range: range, with: result, select: NSRange(location: range.location, length: length(result)))
+    }
+
+    // MARK: Mehrfachauswahl (NSTextView bearbeitet mehrere Auswahlbereiche gleichzeitig)
+
+    private static func setRanges(_ tv: NSTextView, _ ranges: [NSRange]) {
+        guard !ranges.isEmpty else { return }
+        tv.setSelectedRanges(ranges.map { NSValue(range: $0) }, affinity: .downstream, stillSelecting: false)
+        if let last = ranges.last { tv.scrollRangeToVisible(last) }
+    }
+
+    /// ⌘D: nächstes Vorkommen des markierten Textes zur Auswahl hinzufügen.
+    static func selectNextOccurrence() {
+        guard let tv = textView else { return }
+        var ranges = tv.selectedRanges.map(\.rangeValue)
+        guard let last = ranges.last else { return }
+        if last.length == 0 { tv.selectWord(nil); return }
+        let ns = tv.string as NSString
+        let needle = ns.substring(with: last)
+        var found = ns.range(of: needle, options: [], range: NSRange(location: NSMaxRange(last), length: ns.length - NSMaxRange(last)))
+        if found.location == NSNotFound {
+            found = ns.range(of: needle, options: [], range: NSRange(location: 0, length: ns.length))
+        }
+        guard found.location != NSNotFound, !ranges.contains(found) else { return }
+        ranges.append(found)
+        setRanges(tv, ranges)
+    }
+
+    /// Alle Vorkommen des markierten Textes auswählen.
+    static func selectAllOccurrences() {
+        guard let tv = textView else { return }
+        if tv.selectedRange().length == 0 { tv.selectWord(nil) }
+        let current = tv.selectedRange()
+        guard current.length > 0 else { return }
+        let ns = tv.string as NSString
+        let needle = ns.substring(with: current)
+        var ranges: [NSRange] = []
+        var location = 0
+        while location < ns.length {
+            let r = ns.range(of: needle, options: [], range: NSRange(location: location, length: ns.length - location))
+            if r.location == NSNotFound { break }
+            ranges.append(r)
+            location = NSMaxRange(r)
+        }
+        setRanges(tv, ranges)
+    }
+
+    /// Cursor in der Zeile darüber oder darunter hinzufügen, gleiche Spalte.
+    static func addSelection(above: Bool) {
+        guard let tv = textView else { return }
+        var ranges = tv.selectedRanges.map(\.rangeValue)
+        guard let edge = above ? ranges.first : ranges.last else { return }
+        let ns = tv.string as NSString
+        let lineRange = ns.lineRange(for: NSRange(location: edge.location, length: 0))
+        let column = edge.location - lineRange.location
+
+        let targetLine: NSRange
+        if above {
+            guard lineRange.location > 0 else { return }
+            targetLine = ns.lineRange(for: NSRange(location: lineRange.location - 1, length: 0))
+        } else {
+            guard NSMaxRange(lineRange) < ns.length else { return }
+            targetLine = ns.lineRange(for: NSRange(location: NSMaxRange(lineRange), length: 0))
+        }
+        var lineEnd = NSMaxRange(targetLine)
+        while lineEnd > targetLine.location, [10, 13].contains(ns.character(at: lineEnd - 1)) { lineEnd -= 1 }
+        let start = min(targetLine.location + column, lineEnd)
+        let length = min(edge.length, lineEnd - start)
+        ranges.append(NSRange(location: start, length: max(length, 0)))
+        setRanges(tv, ranges.sorted { $0.location < $1.location })
+    }
+
+    static func consolidateSelections() {
+        guard let tv = textView, let last = tv.selectedRanges.map(\.rangeValue).last else { return }
+        setRanges(tv, [last])
+    }
+
+    /// Jede mehrzeilige Auswahl in eine Auswahl pro Zeile aufteilen.
+    static func splitSelectionIntoLines() {
+        guard let tv = textView else { return }
+        let ns = tv.string as NSString
+        var result: [NSRange] = []
+        for range in tv.selectedRanges.map(\.rangeValue) {
+            guard range.length > 0 else { result.append(range); continue }
+            var index = range.location
+            while index < NSMaxRange(range) {
+                let line = ns.lineRange(for: NSRange(location: index, length: 0))
+                var end = min(NSMaxRange(line), NSMaxRange(range))
+                while end > index, [10, 13].contains(ns.character(at: end - 1)) { end -= 1 }
+                result.append(NSRange(location: index, length: end - index))
+                index = NSMaxRange(line)
+            }
+        }
+        setRanges(tv, result)
     }
 
     // MARK: Navigation

@@ -75,6 +75,18 @@ enum SyntaxHighlighter {
         }
     }
 
+    static func languageName(forExtension ext: String) -> String {
+        let names = [
+            "swift": "Swift", "js": "JavaScript", "jsx": "JavaScript (JSX)", "mjs": "JavaScript", "cjs": "JavaScript",
+            "ts": "TypeScript", "tsx": "TypeScript (TSX)", "java": "Java", "kt": "Kotlin", "c": "C", "h": "C/C++-Header",
+            "cpp": "C++", "hpp": "C++", "cc": "C++", "m": "Objective-C", "mm": "Objective-C++", "cs": "C#", "go": "Go",
+            "dart": "Dart", "rs": "Rust", "py": "Python", "rb": "Ruby", "sh": "Shell", "bash": "Shell", "zsh": "Shell",
+            "yml": "YAML", "yaml": "YAML", "toml": "TOML", "json": "JSON", "css": "CSS", "less": "Less", "scss": "SCSS",
+            "md": "Markdown", "html": "HTML", "xml": "XML", "txt": "Klartext",
+        ]
+        return names[ext.lowercased()] ?? "Klartext"
+    }
+
     static func rules(for syntax: LanguageSyntax) -> [SyntaxRule] {
         func make(_ pattern: String, _ kind: TokenKind, _ options: NSRegularExpression.Options = []) -> SyntaxRule? {
             (try? NSRegularExpression(pattern: pattern, options: options)).map { SyntaxRule(regex: $0, kind: kind) }

@@ -38,9 +38,17 @@ struct QuickOpenView: View {
                 Item(id: "save", title: "Speichern", subtitle: "⌘S") { workspace.saveActive() },
                 Item(id: "close", title: "Tab schließen", subtitle: "⌘W") { workspace.closeActive() },
                 Item(id: "inspector", title: "Inspektor ein-/ausblenden", subtitle: "⌥⌘I") { workspace.showsInspector.toggle() },
+                Item(id: "search", title: "In Projekt suchen …", subtitle: "⇧⌘F") {
+                    DispatchQueue.main.async { workspace.palette = .projectSearch }
+                },
+                Item(id: "splitRight", title: "Bereich rechts teilen", subtitle: "") { workspace.split(.right) },
+                Item(id: "splitDown", title: "Bereich unten teilen", subtitle: "") { workspace.split(.down) },
+                Item(id: "closePane", title: "Bereich schließen", subtitle: "") { workspace.closePane() },
                 Item(id: "reload", title: "Dateibaum neu laden", subtitle: "") { workspace.reloadTree() },
             ]
             return all.filter { FuzzyMatch.score(query: query, in: $0.title) != nil }
+        case .projectSearch:
+            return []
         case .line:
             guard let number = Int(query.trimmingCharacters(in: .whitespaces)), number > 0 else { return [] }
             return [Item(id: "line", title: "Gehe zu Zeile \(number)", subtitle: "") {
@@ -96,6 +104,7 @@ struct QuickOpenView: View {
         case .files: return "Datei suchen"
         case .commands: return "Befehl eingeben"
         case .line: return "Zeilennummer eingeben"
+        case .projectSearch: return ""
         }
     }
 

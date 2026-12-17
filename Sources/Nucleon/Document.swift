@@ -1,18 +1,37 @@
-import Foundation
+import AppKit
 import Observation
 
-/// Ein geöffnetes Textdokument (ein Tab). `url == nil` bedeutet „unbenannt“.
+extension Notification.Name {
+    /// Wird gepostet, wenn sich die Git-Markierungen eines Dokuments geändert haben (Objekt = Document).
+    static let gitMarksChanged = Notification.Name("NucleonGitMarksChanged")
+}
+
+/// Ein geöffnetes Textdokument. `url == nil` bedeutet „unbenannt“.
 ///
+/// Der Text liegt in einem `NSTextStorage`, den sich mehrere Editoransichten teilen (Bereiche teilen).
 /// Jede Datei lässt sich öffnen: erst UTF-8, dann UTF-16 (mit BOM), sonst Latin-1.
 /// Latin-1 bildet alle 256 Byte-Werte verlustfrei ab, deshalb zerstört Speichern auch Binärdateien nicht.
 @Observable
 final class Document: Identifiable {
+    enum GitMark { case added, modified, deleted }
+
     let id = UUID()
     var url: URL?
-    var text: String
     var encoding: String.Encoding
     var isDirty = false
+    /// Zählt Textänderungen, damit Inspektor und Statusleiste neu zeichnen.
+    var revision = 0
+    var cursorLine = 1
+    var cursorColumn = 1
+    var selectionLength = 0
+    var selectionCount = 1
+    var lineEnding: String
+    /// 1-basierte Zeilennummer → Markierung gegenüber `HEAD`.
+    var gitMarks: [Int: GitMark] = [:]
 
+    let storage: NSTextStorage
+
+    var text: String { _ = revision; return storage.string }
     var name: String { url?.lastPathComponent ?? "Unbenannt" }
 
     var encodingName: String {
@@ -24,24 +43,58 @@ final class Document: Identifiable {
         }
     }
 
+    static func decode(_ data: Data) -> (String, String.Encoding) {
+        if let s = String(data: data, encoding: .utf8) { return (s, .utf8) }
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]),
+           let s = String(data: data, encoding: .utf16) { return (s, .utf16) }
+        return (String(data: data, encoding: .isoLatin1) ?? "", .isoLatin1)
+    }
+
     init(url: URL) throws {
-        let data = try Data(contentsOf: url)
+        let (string, enc) = Document.decode(try Data(contentsOf: url))
         self.url = url
-        if let s = String(data: data, encoding: .utf8) {
-            text = s; encoding = .utf8
-        } else if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]),
-                  let s = String(data: data, encoding: .utf16) {
-            text = s; encoding = .utf16
-        } else {
-            text = String(data: data, encoding: .isoLatin1) ?? ""
-            encoding = .isoLatin1
-        }
+        self.encoding = enc
+        self.storage = NSTextStorage(string: string)
+        self.lineEnding = string.contains("\r\n") ? "CRLF" : "LF"
     }
 
     /// Leeres, noch nicht gespeichertes Dokument.
     init() {
         url = nil
-        text = ""
         encoding = .utf8
+        storage = NSTextStorage(string: "")
+        lineEnding = "LF"
+    }
+
+    /// Lädt den Inhalt neu von der Platte (nach „Alle ersetzen“).
+    func reloadFromDisk() throws {
+        guard let url else { return }
+        let (string, enc) = Document.decode(try Data(contentsOf: url))
+        encoding = enc
+        lineEnding = string.contains("\r\n") ? "CRLF" : "LF"
+        storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: string)
+        isDirty = false
+        revision += 1
+    }
+
+    /// Cursorposition für die Statusleiste.
+    func updateCursor(in textView: NSTextView) {
+        let ranges = textView.selectedRanges.map(\.rangeValue)
+        guard let first = ranges.first else { return }
+        let ns = textView.string as NSString
+        let location = min(first.location, ns.length)
+        var line = 1
+        var lineStart = 0
+        // Zeilen bis zum Cursor zählen (bei sehr großen Dateien nur grob, um das Tippen nicht zu bremsen).
+        if ns.length <= 2_000_000 {
+            while true {
+                let lr = ns.lineRange(for: NSRange(location: lineStart, length: 0))
+                if NSMaxRange(lr) <= location && NSMaxRange(lr) < ns.length { lineStart = NSMaxRange(lr); line += 1 } else { break }
+            }
+        }
+        cursorLine = line
+        cursorColumn = location - lineStart + 1
+        selectionLength = ranges.reduce(0) { $0 + $1.length }
+        selectionCount = ranges.count
     }
 }

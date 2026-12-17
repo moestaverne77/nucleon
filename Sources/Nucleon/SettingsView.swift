@@ -4,6 +4,9 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage("editorFontSize") private var fontSize = 13.0
     @AppStorage("editorWrapLines") private var wrapLines = true
+    @AppStorage("showLineNumbers") private var showLineNumbers = true
+    @AppStorage("showGitMarks") private var showGitMarks = true
+    @AppStorage("matchBrackets") private var matchBrackets = true
 
     var body: some View {
         Form {
@@ -12,9 +15,12 @@ struct SettingsView: View {
                     LabeledContent("Schriftgröße", value: "\(Int(fontSize)) pt")
                 }
                 Toggle("Zeilen umbrechen", isOn: $wrapLines)
+                Toggle("Zeilennummern anzeigen", isOn: $showLineNumbers)
+                Toggle("Git-Änderungen in der Randspalte", isOn: $showGitMarks)
+                Toggle("Zusammengehörige Klammern hervorheben", isOn: $matchBrackets)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420, height: 200)
+        .frame(width: 440, height: 290)
     }
 }

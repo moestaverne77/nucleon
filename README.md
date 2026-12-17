@@ -40,6 +40,13 @@ Das Projekt wird nicht eingecheckt; Änderungen an Einstellungen gehören in `pr
 | ⇧⌘D / ⌃⇧K / ⌘J | Zeilen duplizieren / löschen / verbinden |
 | ⌘L / ⌃G | Zeile auswählen / Gehe zu Zeile |
 | ⌘F / ⌥⌘F / ⌘G | Suchen / Ersetzen / Nächster Treffer |
+| ⇧⌘F | In Projekt suchen (mit „Alle ersetzen“) |
+| ⌘D / ⌃⌘G | Nächstes / alle Vorkommen auswählen (Mehrfachauswahl) |
+| ⌃⇧↑ / ⌃⇧↓ | Cursor in Zeile darüber / darunter hinzufügen |
+| ⇧⌘L | Auswahl in Zeilen teilen |
+| ⌥⌘←↑↓→ | Bereich teilen (Dokument wird kopiert) |
+| ⌥⌘[ / ⌥⌘] | Vorheriger / nächster Bereich |
+| ⇧⌘N | Neues Fenster |
 | ⌘+ / ⌘- / ⌘0 | Schriftgröße |
 | ⌥⌘I | Inspektor ein-/ausblenden |
 
@@ -47,8 +54,19 @@ Das Projekt wird nicht eingecheckt; Änderungen an Einstellungen gehören in `pr
 
 Nach Atoms `menus/darwin.cson`: Nucleon, Datei, Bearbeiten, Darstellung, Auswahl, Suchen, Fenster, Hilfe.
 Undo/Redo, Zwischenablage, Vollbild, Seitenleiste, Fenster-Menü und Dienste liefert das System.
-Nicht übernommen, weil es dafür noch keine Funktion gibt: Panes teilen, Packages, Folding, Mehrfachauswahl,
-Developer-Menü, Neues Fenster, Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
+Nicht übernommen, weil es dafür noch keine Funktion gibt: Packages, Folding, Developer-Menü,
+Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
+
+## Editor-Funktionen
+
+- **Statusleiste:** Zeile/Spalte, Auswahl, Sprache, Kodierung, Zeilenende. Klick auf die Position öffnet „Gehe zu Zeile“.
+- **Zeilennummern** und **Git-Markierungen** (grün neu, orange geändert, rot gelöscht gegenüber `HEAD`). Die Markierungen aktualisieren sich beim Öffnen und Speichern, nicht beim Tippen. Beides ist in den Einstellungen abschaltbar.
+- **Projektsuche:** Groß-/Kleinschreibung, regulärer Ausdruck, ganze Wörter, „Alle ersetzen“. Übersprungen werden Binärdateien, Dateien über 2 MB und offene Dokumente mit ungesicherten Änderungen. Ersetzen schreibt direkt auf die Platte.
+- **Mehrere Fenster** (⇧⌘N): jedes mit eigenem Projekt. Offene Dateien, Bereiche und Projekt werden pro Fenster gesichert und beim Start wiederhergestellt. Ungesicherte Texte und unbenannte Dateien werden nicht wiederhergestellt.
+- **Bereiche teilen:** beliebig verschachtelt, ein Dokument kann in mehreren Bereichen gleichzeitig offen sein (gemeinsamer Textspeicher). Leere Bereiche schließen sich.
+- **Klammerabgleich:** zusammengehörige `()`, `[]`, `{}` werden hervorgehoben (ohne Rücksicht auf Strings und Kommentare).
+- **Mehrfachauswahl:** nutzt die mehrfachen Auswahlbereiche von `NSTextView`; Tippen, Löschen und Einfügen wirken an allen Cursorn.
+- **Sichern-Abfrage** beim Schließen eines Tabs oder Bereichs, beim Öffnen eines anderen Ordners und beim Beenden. Beim Schließen eines Fensters per roter Taste fragt Nucleon noch nicht nach.
 
 ## Beliebige Dateien öffnen
 
