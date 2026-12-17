@@ -134,7 +134,7 @@ private let englishStrings: [String: String] = [
     "Ordner vor Dateien sortieren": "Sort folders before files", "Zuletzt geöffnete Projekte": "Recent projects",
     "Dateien": "Files", "Standard-Kodierung": "Default encoding", "Positionsanzeige": "Cursor position format",
     "%L steht für die Zeile, %C für die Spalte.": "%L stands for the line, %C for the column.",
-    "Auf Atom-Vorgaben zurücksetzen": "Reset to Atom Defaults",
+    "Auf Standardwerte zurücksetzen": "Reset to Defaults",
     "Schrift": "Font", "Schriftfamilie": "Font family", "Systemschrift (Monospace)": "System font (monospaced)", "Zeilenhöhe": "Line height",
     "Unsichtbare Zeichen anzeigen": "Show invisible characters", "Einrückung": "Indentation", "Tab-Länge": "Tab length", "Tab-Typ": "Tab type",
     "Automatisch": "Automatic", "Leerzeichen": "Spaces", "Tabulatoren": "Tabs", "Weiche Tabs, wenn nichts erkannt wird": "Soft tabs when nothing is detected",

@@ -130,7 +130,7 @@ Die Einstellungen heißen und starten wie in Atom: Tab-Länge/-Typ, Zeilenhöhe,
 Hilfslinie (wrap-guide, Spalte 80), unsichtbare Zeichen, automatische Einrückung, Klammern und Anführungszeichen
 automatisch schließen (bracket-matcher), Leerzeichen am Zeilenende und Dateiende (whitespace, inkl. Markdown-Ausnahme),
 ignorierte Namen und Ordner-zuerst im Dateibaum, Standard-Kodierung, Positionsanzeige `%L:%C`, Zahl der letzten Projekte.
-„Auf Atom-Vorgaben zurücksetzen“ stellt alles wieder her. Punktdateien sind wie in Atom sichtbar.
+„Auf Standardwerte zurücksetzen“ stellt alles wieder her. Punktdateien sind wie in Atom sichtbar.
 
 ## Faltung, Snippets, Farbschemata
 

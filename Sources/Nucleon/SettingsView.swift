@@ -60,7 +60,7 @@ private struct GeneralSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
-                Button(L("Auf Atom-Vorgaben zurücksetzen")) {
+                Button(L("Auf Standardwerte zurücksetzen")) {
                     for key in Prefs.defaults.keys where key != "appLanguage" { UserDefaults.standard.removeObject(forKey: key) }
                     Theme.applyAppearance()
                 }
