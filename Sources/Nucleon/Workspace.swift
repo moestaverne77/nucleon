@@ -59,6 +59,9 @@ final class Workspace {
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.item]          // jede Datei, egal welcher Typ
+        panel.treatsFilePackagesAsDirectories = true // auch Paketinhalte (.app, .pkg) erreichbar
+        panel.message = "Dateien oder Ordner wählen"
         panel.prompt = "Öffnen"
         guard panel.runModal() == .OK else { return }
         openItems(panel.urls)
@@ -69,7 +72,8 @@ final class Workspace {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Öffnen"
+        panel.message = "Projektordner wählen (einzelne Dateien öffnest du mit ⌘O)"
+        panel.prompt = "Ordner öffnen"
         if panel.runModal() == .OK, let url = panel.url { openFolder(url) }
     }
 

@@ -63,6 +63,8 @@ struct PaneView: View {
                 Label("Keine Datei geöffnet", systemImage: "doc.text")
             } description: {
                 Text("Wähle eine Datei in der Seitenleiste oder drücke ⌘P.")
+            } actions: {
+                Button("Datei öffnen …") { workspace.openDialog() }
             }
             .contentShape(Rectangle())
             .onTapGesture { workspace.focusedPaneID = pane.id }
