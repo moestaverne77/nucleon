@@ -15,7 +15,7 @@ struct ContentView: View {
             EditorArea()
         }
         .navigationTitle(workspace.root?.lastPathComponent ?? "Nucleon")
-        .navigationSubtitle(workspace.active.map { workspace.relativePath($0.url) } ?? "")
+        .navigationSubtitle(workspace.active.map { doc in doc.url.map { workspace.relativePath($0) } ?? "Unbenannt" } ?? "")
         .inspector(isPresented: $ws.showsInspector) {
             InspectorView()
                 .inspectorColumnWidth(min: 200, ideal: 240, max: 360)

@@ -11,7 +11,7 @@ struct EditorArea: View {
                 TabStrip()
                 Divider()
                 EditorTextView(document: doc)
-                    .id(doc.id)
+                    .id("\(doc.id)-\(doc.url?.pathExtension ?? "")")
             }
         } else {
             ContentUnavailableView {

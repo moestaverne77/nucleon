@@ -22,8 +22,30 @@ Für eine echte App mit Bundle: in Xcode „macOS App (SwiftUI)“ anlegen und d
 | ⇧⌘O | Ordner öffnen |
 | ⌘P | Datei öffnen (Fuzzy) |
 | ⇧⌘P | Befehlspalette |
-| ⌘S / ⌘W | Speichern / Tab schließen |
+| ⌘N / ⌘O | Neue Datei / Öffnen (Datei oder Ordner) |
+| ⌘S / ⇧⌘S / ⌥⌘S | Speichern / Speichern unter / Alle sichern |
+| ⌘W / ⇧⌘W | Tab schließen / Fenster schließen |
+| ⇧⌘T | Zuletzt geschlossenes Objekt öffnen |
+| ⌘/ | Kommentar umschalten |
+| ⌘] / ⌘[ | Einrücken / Ausrücken |
+| ⌃⌘↑ / ⌃⌘↓ | Zeile verschieben |
+| ⇧⌘D / ⌃⇧K / ⌘J | Zeilen duplizieren / löschen / verbinden |
+| ⌘L / ⌃G | Zeile auswählen / Gehe zu Zeile |
+| ⌘F / ⌥⌘F / ⌘G | Suchen / Ersetzen / Nächster Treffer |
+| ⌘+ / ⌘- / ⌘0 | Schriftgröße |
 | ⌥⌘I | Inspektor ein-/ausblenden |
+
+## Menüstruktur
+
+Nach Atoms `menus/darwin.cson`: Nucleon, Datei, Bearbeiten, Darstellung, Auswahl, Suchen, Fenster, Hilfe.
+Undo/Redo, Zwischenablage, Vollbild, Seitenleiste, Fenster-Menü und Dienste liefert das System.
+Nicht übernommen, weil es dafür noch keine Funktion gibt: Panes teilen, Packages, Folding, Mehrfachauswahl,
+Developer-Menü, Neues Fenster, Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
+
+## App-Icon
+
+`Sources/Nucleon/AppIcon.swift` zeichnet das Icon zur Laufzeit (Dock bei `swift run`).
+Für Xcode: `python3 scripts/make_icon.py` erzeugt `Assets/AppIcon.png` (1024 px). Das ziehst du in den Asset-Katalog unter *AppIcon*.
 
 ## Design-Audit (Format der Regeln)
 

@@ -9,8 +9,8 @@ struct InspectorView: View {
             Form {
                 Section("Datei") {
                     LabeledContent("Name", value: doc.name)
-                    LabeledContent("Ordner", value: doc.url.deletingLastPathComponent().lastPathComponent)
-                    LabeledContent("Typ", value: doc.url.pathExtension.isEmpty ? "–" : doc.url.pathExtension)
+                    LabeledContent("Ordner", value: doc.url?.deletingLastPathComponent().lastPathComponent ?? "–")
+                    LabeledContent("Typ", value: (doc.url?.pathExtension).flatMap { $0.isEmpty ? nil : $0 } ?? "–")
                 }
                 Section("Inhalt") {
                     LabeledContent("Zeilen", value: "\(doc.text.split(separator: "\n", omittingEmptySubsequences: false).count)")

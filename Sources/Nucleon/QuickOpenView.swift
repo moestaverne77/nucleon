@@ -41,12 +41,18 @@ struct QuickOpenView: View {
                 Item(id: "reload", title: "Dateibaum neu laden", subtitle: "") { workspace.reloadTree() },
             ]
             return all.filter { FuzzyMatch.score(query: query, in: $0.title) != nil }
+        case .line:
+            guard let number = Int(query.trimmingCharacters(in: .whitespaces)), number > 0 else { return [] }
+            return [Item(id: "line", title: "Gehe zu Zeile \(number)", subtitle: "") {
+                // Das Sheet muss erst verschwinden, damit das Editorfenster wieder Key-Window ist.
+                DispatchQueue.main.async { EditorActions.goToLine(number) }
+            }]
         }
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            TextField(mode == .files ? "Datei suchen" : "Befehl eingeben", text: $query)
+            TextField(placeholder, text: $query)
                 .textFieldStyle(.plain)
                 .font(.title3)
                 .padding(12)
@@ -55,13 +61,13 @@ struct QuickOpenView: View {
                 .onKeyPress(.downArrow) { move(1); return .handled }
                 .onKeyPress(.upArrow) { move(-1); return .handled }
                 .onKeyPress(.escape) { dismiss(); return .handled }
-                .accessibilityLabel(mode == .files ? "Datei suchen" : "Befehl eingeben")
+                .accessibilityLabel(placeholder)
 
             Divider()
 
             let current = items
             if current.isEmpty {
-                ContentUnavailableView.search(text: query)
+                if mode == .line { Spacer() } else { ContentUnavailableView.search(text: query) }
             } else {
                 ScrollViewReader { proxy in
                     List(Array(current.enumerated()), id: \.element.id) { index, item in
@@ -83,6 +89,14 @@ struct QuickOpenView: View {
         .frame(width: 560, height: 360)
         .onAppear { focused = true }
         .onChange(of: query) { _, _ in selection = 0 }
+    }
+
+    private var placeholder: String {
+        switch mode {
+        case .files: return "Datei suchen"
+        case .commands: return "Befehl eingeben"
+        case .line: return "Zeilennummer eingeben"
+        }
     }
 
     private func move(_ delta: Int) {
