@@ -43,7 +43,7 @@ struct EditorTextView: NSViewRepresentable {
         } else {
             tv.isHorizontallyResizable = true
             tv.textContainer?.widthTracksTextView = false
-            tv.textContainer?.containerSize = NSSize(width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+            tv.textContainer?.containerSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
             scroll.hasHorizontalScroller = true
         }
     }
