@@ -1,0 +1,101 @@
+import SwiftUI
+
+/// Transiente Oberfläche (Sheet): Fuzzy-Finder (⌘P) und Befehlspalette (⇧⌘P).
+/// Das Sheet selbst bringt das Systemmaterial mit; innen nur Feld, Trennlinie und Liste.
+struct QuickOpenView: View {
+    @Environment(Workspace.self) private var workspace
+    @Environment(\.dismiss) private var dismiss
+
+    @State var mode: PaletteMode
+    @State private var query = ""
+    @State private var selection: Int = 0
+    @FocusState private var focused: Bool
+
+    init(mode: PaletteMode) { _mode = State(initialValue: mode) }
+
+    struct Item: Identifiable {
+        let id: String
+        let title: String
+        let subtitle: String
+        let run: () -> Void
+    }
+
+    private var items: [Item] {
+        switch mode {
+        case .files:
+            var scored: [(Int, Item)] = []
+            for url in workspace.allFiles {
+                let rel = workspace.relativePath(url)
+                guard let score = FuzzyMatch.score(query: query, in: rel) else { continue }
+                let item = Item(id: rel, title: url.lastPathComponent, subtitle: rel) { workspace.open(url) }
+                scored.append((score, item))
+            }
+            scored.sort { $0.0 > $1.0 }
+            return scored.prefix(50).map { $0.1 }
+        case .commands:
+            let all: [Item] = [
+                Item(id: "open", title: "Ordner öffnen …", subtitle: "⇧⌘O") { workspace.chooseFolder() },
+                Item(id: "save", title: "Speichern", subtitle: "⌘S") { workspace.saveActive() },
+                Item(id: "close", title: "Tab schließen", subtitle: "⌘W") { workspace.closeActive() },
+                Item(id: "inspector", title: "Inspektor ein-/ausblenden", subtitle: "⌥⌘I") { workspace.showsInspector.toggle() },
+                Item(id: "reload", title: "Dateibaum neu laden", subtitle: "") { workspace.reloadTree() },
+            ]
+            return all.filter { FuzzyMatch.score(query: query, in: $0.title) != nil }
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TextField(mode == .files ? "Datei suchen" : "Befehl eingeben", text: $query)
+                .textFieldStyle(.plain)
+                .font(.title3)
+                .padding(12)
+                .focused($focused)
+                .onSubmit(runSelected)
+                .onKeyPress(.downArrow) { move(1); return .handled }
+                .onKeyPress(.upArrow) { move(-1); return .handled }
+                .onKeyPress(.escape) { dismiss(); return .handled }
+                .accessibilityLabel(mode == .files ? "Datei suchen" : "Befehl eingeben")
+
+            Divider()
+
+            let current = items
+            if current.isEmpty {
+                ContentUnavailableView.search(text: query)
+            } else {
+                ScrollViewReader { proxy in
+                    List(Array(current.enumerated()), id: \.element.id) { index, item in
+                        HStack {
+                            Text(item.title)
+                            Spacer()
+                            Text(item.subtitle).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                        }
+                        .contentShape(Rectangle())
+                        .listRowBackground(index == selection ? Color.accentColor.opacity(0.25) : Color.clear)
+                        .onTapGesture { selection = index; runSelected() }
+                        .id(index)
+                    }
+                    .listStyle(.plain)
+                    .onChange(of: selection) { _, new in proxy.scrollTo(new) }
+                }
+            }
+        }
+        .frame(width: 560, height: 360)
+        .onAppear { focused = true }
+        .onChange(of: query) { _, _ in selection = 0 }
+    }
+
+    private func move(_ delta: Int) {
+        let count = items.count
+        guard count > 0 else { return }
+        selection = (selection + delta + count) % count
+    }
+
+    private func runSelected() {
+        let current = items
+        guard current.indices.contains(selection) else { return }
+        let item = current[selection]
+        dismiss()
+        item.run()
+    }
+}
