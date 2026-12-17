@@ -106,3 +106,14 @@ Das Xcode-Projekt nutzt den fertigen Asset-Katalog `Assets/Assets.xcassets`. Neu
 - Dateibaum-Live-Updates (FSEvents), Suche im Projekt, Git-Status
 - Pakete/Themes aus Atom laufen nicht; ein neues Erweiterungsmodell wäre eine eigene Entscheidung
 - Prüfen in Hell/Dunkel, inaktivem Fenster, Reduce Transparency, VoiceOver
+
+## Syntaxfärbung mit Tree-sitter
+
+Für Swift, JavaScript/JSX, TypeScript/TSX, Python, JSON, CSS, HTML, Bash, Go, Rust, Java, C, YAML und TOML
+parst Nucleon den Text zu einem echten Syntaxbaum (Tree-sitter) und färbt mit der `highlights.scm` der jeweiligen
+Grammatik. Alle anderen Sprachen nutzen weiter die Regex-Färbung.
+
+- Die Grammatiken liegen als lokales Paket in `Grammars/` (MIT, Lizenzen in `Grammars/LICENSES/`, Stände in `Grammars/VERSIONS.txt`).
+- `scripts/vendor_grammars.py <Ordner mit den Klonen>` erzeugt `Grammars/` und `Sources/Nucleon/GrammarQueries.swift` neu.
+- Weitere Sprachen (C#, C++, Ruby, PHP, Markdown) fehlen noch, weil ihre Parser sehr groß sind.
+- Nach dem Update: `git pull`, dann `scripts/make_xcodeproj.sh` (neue Pakete und Dateien).

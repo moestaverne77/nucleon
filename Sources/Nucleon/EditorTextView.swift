@@ -128,12 +128,14 @@ struct EditorTextView: NSViewRepresentable {
         private var layoutManager: NSLayoutManager?
         private var observer: NSObjectProtocol?
         private let rules: [SyntaxRule]
+        private let treeSitter: TreeSitterHighlighter?
         private var pending: DispatchWorkItem?
         private var bracketRanges: [NSRange] = []
 
         init(_ document: Document, pane: Pane) {
             self.document = document
             self.pane = pane
+            treeSitter = TreeSitterHighlighter(forExtension: document.syntaxExtension)
             if let syntax = SyntaxHighlighter.syntax(forExtension: document.syntaxExtension) {
                 rules = SyntaxHighlighter.rules(for: syntax)
             } else {
@@ -168,6 +170,8 @@ struct EditorTextView: NSViewRepresentable {
 
         func highlight() {
             guard let tv = textView else { return }
+            // Tree-sitter, wenn es für die Sprache eine Grammatik gibt – sonst die Regex-Färbung.
+            if let treeSitter, treeSitter.apply(to: tv) { return }
             SyntaxHighlighter.apply(rules, to: tv)
         }
 
