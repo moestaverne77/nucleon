@@ -16,6 +16,7 @@ struct InspectorView: View {
                     LabeledContent("Zeilen", value: "\(doc.text.split(separator: "\n", omittingEmptySubsequences: false).count)")
                     LabeledContent("Wörter", value: "\(doc.text.split(whereSeparator: \.isWhitespace).count)")
                     LabeledContent("Zeichen", value: "\(doc.text.count)")
+                    LabeledContent("Kodierung", value: doc.encodingName)
                     LabeledContent("Status", value: doc.isDirty ? "Geändert" : "Gespeichert")
                 }
             }

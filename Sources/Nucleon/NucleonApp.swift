@@ -8,13 +8,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.applicationIconImage = AppIcon.image()
         NSApp.activate(ignoringOtherApps: true)
     }
+    /// Finder „Öffnen mit“, Drop auf das Dock-Icon, `open -a Nucleon datei`.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        Workspace.shared.openItems(urls)
+    }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
 @main
 struct NucleonApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var workspace = Workspace()
+    @State private var workspace = Workspace.shared
 
     var body: some Scene {
         WindowGroup("Nucleon") {
@@ -22,6 +26,7 @@ struct NucleonApp: App {
                 .environment(workspace)
                 .frame(minWidth: 720, minHeight: 440)
         }
+        .handlesExternalEvents(matching: ["*"])
         .defaultSize(width: 1100, height: 700)
         .commands { NucleonCommands(workspace: workspace) }
 

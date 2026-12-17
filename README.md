@@ -42,6 +42,13 @@ Undo/Redo, Zwischenablage, Vollbild, Seitenleiste, Fenster-Menü und Dienste lie
 Nicht übernommen, weil es dafür noch keine Funktion gibt: Panes teilen, Packages, Folding, Mehrfachauswahl,
 Developer-Menü, Neues Fenster, Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
 
+## Beliebige Dateien öffnen
+
+- **In der App:** Jede Datei öffnet sich, auch Binärdateien und unbekannte Endungen. Die Kodierung wird erkannt (UTF-8, UTF-16 mit BOM, sonst Latin-1 als verlustfreier Byte-Fallback). Gespeichert wird in derselben Kodierung, die Datei wird also nicht verfälscht. Über 200 MB wird nicht geöffnet.
+- **Drag & Drop** auf das Fenster oder das Dock-Icon, `open -a Nucleon <datei>` und ⌘O.
+- **Finder „Öffnen mit“** funktioniert nur in einer gebauten App mit Bundle, nicht bei `swift run`. Trage in Xcode beim Target unter *Info → Document Types* die Typen aus `Resources/Info-Document-Types.plist` ein (`public.data`, `public.item`, `public.text`, `public.folder`, Rolle *Editor*, Rang *Alternate*). Danach erscheint Nucleon im Finder bei jeder Datei.
+- Das Setzen als Standard-App für eine Endung machst du im Finder: Datei wählen → ⌘I → *Öffnen mit* → *Alle ändern …*.
+
 ## App-Icon
 
 `Sources/Nucleon/AppIcon.swift` zeichnet das Icon zur Laufzeit (Dock bei `swift run`).

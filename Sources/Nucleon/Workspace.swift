@@ -3,6 +3,9 @@ import Observation
 
 @Observable
 final class Workspace {
+    /// Gemeinsamer Zustand für Fenster und AppDelegate (Finder-„Öffnen mit“, Dock-Drop).
+    static let shared = Workspace()
+
     var root: URL?
     var tree: [FileNode] = []
     var documents: [Document] = []
@@ -33,11 +36,7 @@ final class Workspace {
         panel.allowsMultipleSelection = true
         panel.prompt = "Öffnen"
         guard panel.runModal() == .OK else { return }
-        for url in panel.urls {
-            var isDir: ObjCBool = false
-            FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
-            if isDir.boolValue { openFolder(url) } else { open(url) }
-        }
+        openItems(panel.urls)
     }
 
     func chooseFolder() {
@@ -78,12 +77,26 @@ final class Workspace {
             activeID = existing.id
             return
         }
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        if size > 200_000_000 {
+            errorMessage = "„\(url.lastPathComponent)“ ist größer als 200 MB und wird nicht geöffnet."
+            return
+        }
         do {
             let doc = try Document(url: url)
             documents.append(doc)
             activeID = doc.id
         } catch {
-            errorMessage = "„\(url.lastPathComponent)“ konnte nicht als Text geöffnet werden."
+            errorMessage = "„\(url.lastPathComponent)“ konnte nicht gelesen werden: \(error.localizedDescription)"
+        }
+    }
+
+    /// Öffnet beliebige URLs: Ordner als Projekt, alles andere als Datei.
+    func openItems(_ urls: [URL]) {
+        for url in urls where url.isFileURL {
+            var isDir: ObjCBool = false
+            FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+            if isDir.boolValue { openFolder(url) } else { open(url) }
         }
     }
 
@@ -125,7 +138,11 @@ final class Workspace {
 
     private func write(_ doc: Document, to url: URL) {
         do {
-            try doc.text.write(to: url, atomically: true, encoding: .utf8)
+            guard let data = doc.text.data(using: doc.encoding) else {
+                errorMessage = "Der Text lässt sich nicht in \(doc.encodingName) speichern."
+                return
+            }
+            try data.write(to: url, options: .atomic)
             doc.isDirty = false
         } catch {
             errorMessage = "Speichern fehlgeschlagen: \(error.localizedDescription)"

@@ -28,6 +28,10 @@ struct ContentView: View {
                     .help("Inspektor ein- oder ausblenden (⌥⌘I)")
             }
         }
+        .dropDestination(for: URL.self) { urls, _ in
+            workspace.openItems(urls)
+            return !urls.isEmpty
+        }
         .sheet(item: $ws.palette) { mode in
             QuickOpenView(mode: mode)
         }
