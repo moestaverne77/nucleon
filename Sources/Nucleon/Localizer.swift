@@ -85,7 +85,7 @@ private let englishStrings: [String: String] = [
     "Zeile %d, Spalte %d": "Line %d, Column %d", "%d Auswahlen": "%d selections", "%d markiert": "%d selected",
     "Gehe zu Zeile (⌃G)": "Go to Line (⌃G)", "Automatisch nach Dateiendung": "Detect from File Extension",
     "Sprache für Syntax-Hervorhebung wählen": "Choose the syntax highlighting language", "Zeilenende umwandeln": "Convert line endings",
-    "LF (Unix, macOS)": "LF (Unix, macOS)", "CRLF (Windows)": "CRLF (Windows)", "Klartext": "Plain Text", "Unbenannt": "Untitled", "Andere": "Other",
+    "LF (Unix, macOS)": "LF (Unix, macOS)", "CRLF (Windows)": "CRLF (Windows)", "Klartext": "Plain Text", "Konfiguration": "Config", "Konfiguration (INI/CFG)": "Config (INI/CFG)", "Unbenannt": "Untitled", "Andere": "Other",
     // Inspektor
     "Keine Auswahl": "No Selection", "Name": "Name", "Ordner": "Folder", "Typ": "Type", "Inhalt": "Content", "Wörter": "Words",
     "Zeichen": "Characters", "Kodierung": "Encoding", "Status": "Status", "Geändert": "Modified", "Gespeichert": "Saved",

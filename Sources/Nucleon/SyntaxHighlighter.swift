@@ -34,6 +34,7 @@ struct LanguageSyntax {
     var tripleQuotes = false                // Python
     var singleQuotes = true
     var backticks = false
+    var iniStyle = false                    // [Abschnitt], schlüssel = wert, # oder ; als Kommentar
     var hashComment: Bool { lineComment == "#" }
 }
 
@@ -73,6 +74,8 @@ enum SyntaxHighlighter {
             return LanguageSyntax(keywords: ["true","false","null","yes","no"], highlightsTypes: false, lineComment: "#")
         case "json":
             return LanguageSyntax(keywords: ["true","false","null"], highlightsTypes: false, singleQuotes: false)
+        case "cfg", "ini", "conf", "properties", "env", "editorconfig", "gitconfig", "service", "desktop", "inf":
+            return LanguageSyntax(keywords: ["true","false","yes","no","on","off","null"], highlightsTypes: false, singleQuotes: false, iniStyle: true)
         case "css", "less", "scss":
             return LanguageSyntax(keywords: [], highlightsTypes: false, blockComment: true)
         default:
@@ -87,6 +90,8 @@ enum SyntaxHighlighter {
             "cpp": "C++", "hpp": "C++", "cc": "C++", "m": "Objective-C", "mm": "Objective-C++", "cs": "C#", "go": "Go",
             "dart": "Dart", "rs": "Rust", "py": "Python", "rb": "Ruby", "sh": "Shell", "bash": "Shell", "zsh": "Shell",
             "yml": "YAML", "yaml": "YAML", "toml": "TOML", "json": "JSON", "css": "CSS", "less": "Less", "scss": "SCSS",
+            "cfg": "Konfiguration", "ini": "Konfiguration", "conf": "Konfiguration", "properties": "Konfiguration", "env": "Konfiguration",
+            "editorconfig": "Konfiguration", "gitconfig": "Konfiguration", "service": "Konfiguration", "desktop": "Konfiguration", "inf": "Konfiguration",
             "md": "Markdown", "html": "HTML", "xml": "XML", "txt": "Klartext",
         ]
         return names[ext.lowercased()] ?? "Klartext"
@@ -113,6 +118,11 @@ enum SyntaxHighlighter {
         }
         if let line = syntax.lineComment {
             rules.append(make(NSRegularExpression.escapedPattern(for: line) + #".*"#, .comment))
+        }
+        if syntax.iniStyle {
+            rules.append(make(#"^[ \t]*\[[^\]\n]*\]"#, .type, .anchorsMatchLines))
+            rules.append(make(#"^[ \t]*[\w.\-]+(?=[ \t]*[=:])"#, .property, .anchorsMatchLines))
+            rules.append(make(#"^[ \t]*[#;].*"#, .comment, .anchorsMatchLines))
         }
         if syntax.blockComment { rules.append(make(#"/\*[\s\S]*?\*/"#, .comment)) }
         return rules.compactMap { $0 }

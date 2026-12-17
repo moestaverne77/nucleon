@@ -222,7 +222,7 @@ private struct StatusBar: View {
     static let languages: [(name: String, ext: String)] = [
         ("Klartext", "txt"), ("Swift", "swift"), ("JavaScript", "js"), ("TypeScript", "ts"), ("Python", "py"),
         ("Ruby", "rb"), ("Go", "go"), ("Rust", "rs"), ("Java", "java"), ("C", "c"), ("C++", "cpp"), ("C#", "cs"),
-        ("Shell", "sh"), ("JSON", "json"), ("YAML", "yml"), ("TOML", "toml"), ("CSS", "css"), ("Markdown", "md"),
+        ("Shell", "sh"), ("JSON", "json"), ("YAML", "yml"), ("TOML", "toml"), ("CSS", "css"), ("Konfiguration (INI/CFG)", "cfg"), ("Markdown", "md"),
     ]
 
     private var language: String {
