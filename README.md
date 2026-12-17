@@ -66,7 +66,7 @@ Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
 - **Bereiche teilen:** beliebig verschachtelt. Teilen *verschiebt* den aktiven Tab in den neuen Bereich (hat der Bereich nur einen Tab, bleibt er auch im alten). *Darstellung → Bereiche → Teilen und Kopieren* lässt den Tab in beiden Bereichen offen; beide teilen sich denselben Text. Leere Bereiche schließen sich.
 - **Klammerabgleich:** zusammengehörige `()`, `[]`, `{}` werden hervorgehoben (ohne Rücksicht auf Strings und Kommentare).
 - **Mehrfachauswahl:** nutzt die mehrfachen Auswahlbereiche von `NSTextView`; Tippen, Löschen und Einfügen wirken an allen Cursorn.
-- **Sichern-Abfrage** beim Schließen eines Tabs oder Bereichs, beim Öffnen eines anderen Ordners und beim Beenden. Beim Schließen eines Fensters per roter Taste fragt Nucleon noch nicht nach.
+- **Sichern-Abfrage** beim Schließen eines Tabs oder Bereichs, beim Öffnen eines anderen Ordners und beim Beenden. Das gilt auch für das Schließen eines Fensters (rote Taste, ⇧⌘W).
 
 ## Beliebige Dateien öffnen
 

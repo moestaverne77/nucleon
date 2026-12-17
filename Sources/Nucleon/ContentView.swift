@@ -77,6 +77,11 @@ struct ContentView: View {
     /// Merkt sich das Fenster, das zuletzt Key-Window war.
     private func track(_ window: NSWindow) {
         window.titleVisibility = .hidden
+        let closeGuard = WindowCloseGuard()
+        closeGuard.original = window.delegate
+        closeGuard.workspace = workspace
+        window.delegate = closeGuard
+        workspace.closeGuard = closeGuard
         if window.isKeyWindow { Workspace.frontmost = workspace }
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak workspace] _ in
             Workspace.frontmost = workspace
@@ -97,4 +102,25 @@ private struct WindowAccessor: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+/// Fängt das Schließen des Fensters ab (rote Taste, ⇧⌘W) und fragt bei ungesicherten Änderungen nach.
+/// Alles andere reicht er an den ursprünglichen SwiftUI-Delegate weiter.
+final class WindowCloseGuard: NSObject, NSWindowDelegate {
+    var original: NSWindowDelegate?
+    weak var workspace: Workspace?
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if let workspace, !workspace.confirmWindowClose() { return false }
+        return original?.windowShouldClose?(sender) ?? true
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        super.responds(to: aSelector) || (original?.responds(to: aSelector) ?? false)
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if let original, original.responds(to: aSelector) { return original }
+        return super.forwardingTarget(for: aSelector)
+    }
 }

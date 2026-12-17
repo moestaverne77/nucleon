@@ -24,6 +24,8 @@ final class Workspace {
     var recentFolders: [URL] = (UserDefaults.standard.stringArray(forKey: "recentFolders") ?? [])
         .map { URL(fileURLWithPath: $0) }
     private var closedItems: [URL] = []
+    /// Hält den Delegate, der das Schließen des Fensters absichert (das Fenster selbst hält ihn nur schwach).
+    @ObservationIgnored var closeGuard: AnyObject?
 
     init() {
         let pane = Pane()
@@ -255,6 +257,16 @@ final class Workspace {
     }
 
     func closeActive() { if let doc = active { close(doc) } }
+
+    /// Fenster schließen: bei ungesicherten Änderungen nachfragen. `true` = Fenster darf zugehen.
+    func confirmWindowClose() -> Bool {
+        let dirty = documents.filter(\.isDirty)
+        guard !dirty.isEmpty else { return true }
+        guard confirmClose(dirty) else { return false }
+        // „Nicht sichern“ gewählt: nicht noch einmal beim Beenden nachfragen.
+        dirty.forEach { $0.isDirty = false }
+        return true
+    }
 
     // MARK: Bereiche
 
