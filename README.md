@@ -68,6 +68,10 @@ Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
 - **Mehrfachauswahl:** nutzt die mehrfachen Auswahlbereiche von `NSTextView`; Tippen, Löschen und Einfügen wirken an allen Cursorn.
 - **Sichern-Abfrage** beim Schließen eines Tabs oder Bereichs, beim Öffnen eines anderen Ordners und beim Beenden. Das gilt auch für das Schließen eines Fensters (rote Taste, ⇧⌘W).
 
+- **Dateibaum:** Rechtsklick auf Datei oder Ordner: neue Datei, neuer Ordner, umbenennen (offene Tabs folgen), duplizieren, im Finder zeigen, Pfad kopieren, in den Papierkorb legen. Der Baum lädt neu, wenn du zu Nucleon zurückkehrst.
+- **Tabs:** per Ziehen umsortieren oder in einen anderen Bereich verschieben.
+- **Einstellungen → Speichern:** Autosave beim Verlassen der App, Leerzeichen am Zeilenende entfernen, Zeilenumbruch am Dateiende. Alles standardmäßig aus. Dazu optional Rechtschreibprüfung. Wort vervollständigen: ⌥⎋.
+
 ## Beliebige Dateien öffnen
 
 - **In der App:** Jede Datei öffnet sich, auch Binärdateien und unbekannte Endungen. Die Kodierung wird erkannt (UTF-8, UTF-16 mit BOM, sonst Latin-1 als verlustfreier Byte-Fallback). Gespeichert wird in derselben Kodierung, die Datei wird also nicht verfälscht. Über 200 MB wird nicht geöffnet.

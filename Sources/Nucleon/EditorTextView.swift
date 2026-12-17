@@ -27,6 +27,7 @@ struct EditorTextView: NSViewRepresentable {
     @AppStorage("showLineNumbers") private var showLineNumbers = true
     @AppStorage("showGitMarks") private var showGitMarks = true
     @AppStorage("matchBrackets") private var matchBrackets = true
+    @AppStorage("spellCheck") private var spellCheck = false
 
     func makeCoordinator() -> Coordinator { Coordinator(document, pane: pane) }
 
@@ -82,6 +83,7 @@ struct EditorTextView: NSViewRepresentable {
         tv.onFocus = onFocus
         tv.paneID = pane.id
         context.coordinator.matchBrackets = matchBrackets
+        if tv.isContinuousSpellCheckingEnabled != spellCheck { tv.isContinuousSpellCheckingEnabled = spellCheck }
 
         let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
         if tv.font != font { tv.font = font }

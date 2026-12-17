@@ -54,6 +54,14 @@ struct ContentView: View {
         .focusedSceneValue(workspace)
         .background(WindowAccessor { window in track(window) })
         .onAppear(perform: restoreState)
+        // Dateibaum nachladen, wenn man aus einer anderen App zurückkommt (Dateien können sich geändert haben).
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            workspace.reloadTree()
+        }
+        // Autosave beim Verlassen der App (Einstellung).
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            if UserDefaults.standard.bool(forKey: "autosave") { workspace.autosave() }
+        }
         .onChange(of: workspace.snapshot()) { _, snapshot in
             guard restored, let data = try? JSONEncoder().encode(snapshot) else { return }
             savedState = String(decoding: data, as: UTF8.self)

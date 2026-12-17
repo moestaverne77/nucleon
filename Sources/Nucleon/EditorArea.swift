@@ -198,6 +198,12 @@ private struct TabItem: View {
         .background(isActive ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)) // Zustand, kein Container
         .onHover { hovering = $0 }
         .draggable(Workspace.tabPayload(document: doc, pane: pane))
+        // Auf einen Tab gezogen: davor einfügen (innerhalb der Leiste = umsortieren).
+        .dropDestination(for: String.self) { items, _ in
+            guard let payload = items.first,
+                  let position = pane.documents.firstIndex(where: { $0.id == doc.id }) else { return false }
+            return workspace.moveTab(payload, to: pane, at: position)
+        }
     }
 }
 

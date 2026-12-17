@@ -137,6 +137,8 @@ struct NucleonCommands: Commands {
             Button("Pfad kopieren") { EditorActions.copyPath(workspace?.active?.url) }
                 .disabled(workspace?.active?.url == nil)
             Divider()
+            Button("Wort vervollständigen") { EditorActions.send(#selector(NSResponder.complete(_:))) }
+                .keyboardShortcut(.escape, modifiers: .option)
             Button("Kommentar umschalten") {
                 if let prefix = commentPrefix { EditorActions.toggleComment(prefix: prefix) }
             }

@@ -200,7 +200,15 @@ final class Workspace {
         for doc in documents where doc.isDirty { save(doc) }
     }
 
+    /// Sichert alle Dokumente mit Dateinamen (Autosave beim Verlassen der App).
+    func autosave() {
+        for doc in documents where doc.isDirty && doc.url != nil { save(doc) }
+    }
+
     private func write(_ doc: Document, to url: URL) {
+        let defaults = UserDefaults.standard
+        doc.applySaveCleanup(trimTrailing: defaults.bool(forKey: "trimTrailingWhitespace"),
+                             finalNewline: defaults.bool(forKey: "ensureFinalNewline"))
         do {
             guard let data = doc.text.data(using: doc.encoding) else {
                 errorMessage = "Der Text lässt sich nicht in \(doc.encodingName) speichern."
@@ -299,15 +307,33 @@ final class Workspace {
 
     /// Verschiebt einen gezogenen Tab in den Bereich `target`. Das Dokument bleibt offen, nichts wird geschlossen.
     @discardableResult
-    func moveTab(_ payload: String, to target: Pane) -> Bool {
+    func moveTab(_ payload: String, to target: Pane, at position: Int? = nil) -> Bool {
         let parts = payload.split(separator: ":").map(String.init)
         guard parts.count == 3, parts[0] == "nucleon-tab",
               let docID = UUID(uuidString: parts[1]), let sourceID = UUID(uuidString: parts[2]),
-              let source = panes.first(where: { $0.id == sourceID }), source !== target,
+              let source = panes.first(where: { $0.id == sourceID }),
               let index = source.documents.firstIndex(where: { $0.id == docID }) else { return false }
 
         let doc = source.documents[index]
-        if !target.documents.contains(where: { $0.id == doc.id }) { target.documents.append(doc) }
+
+        // Reihenfolge innerhalb einer Leiste ändern: vor dem Tab einfügen, auf den gezogen wurde.
+        if source === target {
+            guard let position else { return false }
+            let destination = index < position ? position - 1 : position
+            guard destination != index else { return false }
+            target.documents.remove(at: index)
+            target.documents.insert(doc, at: min(destination, target.documents.count))
+            target.activeID = doc.id
+            return true
+        }
+
+        if !target.documents.contains(where: { $0.id == doc.id }) {
+            if let position, position <= target.documents.count {
+                target.documents.insert(doc, at: position)
+            } else {
+                target.documents.append(doc)
+            }
+        }
         target.activeID = doc.id
 
         source.documents.remove(at: index)
@@ -409,6 +435,103 @@ final class Workspace {
         let all = panes
         focusedPaneID = all[min(max(snapshot.focusedIndex, 0), all.count - 1)].id
         showsInspector = snapshot.inspector
+    }
+}
+
+// MARK: Dateiaktionen im Dateibaum
+
+extension Workspace {
+    /// Fragt einen Namen ab (Alert mit Textfeld). `nil` bei Abbruch oder leerem Namen.
+    static func promptText(title: String, message: String = "", defaultValue: String = "", confirm: String) -> String? {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = defaultValue
+        alert.accessoryView = field
+        alert.addButton(withTitle: confirm)
+        alert.addButton(withTitle: "Abbrechen")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        let value = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
+    }
+
+    private func validName(_ name: String) -> Bool {
+        if name.contains("/") || name.contains(":") || name == "." || name == ".." {
+            errorMessage = "Der Name darf weder „/“ noch „:“ enthalten."
+            return false
+        }
+        return true
+    }
+
+    func promptNewFile(in directory: URL) {
+        guard let name = Workspace.promptText(title: "Neue Datei", message: "Name der Datei in „\(directory.lastPathComponent)“:", confirm: "Anlegen"),
+              validName(name) else { return }
+        let url = directory.appendingPathComponent(name)
+        guard !FileManager.default.fileExists(atPath: url.path) else { errorMessage = "„\(name)“ gibt es schon."; return }
+        do {
+            try Data().write(to: url)
+            reloadTree()
+            open(url)
+        } catch { errorMessage = "Anlegen fehlgeschlagen: \(error.localizedDescription)" }
+    }
+
+    func promptNewFolder(in directory: URL) {
+        guard let name = Workspace.promptText(title: "Neuer Ordner", message: "Name des Ordners in „\(directory.lastPathComponent)“:", confirm: "Anlegen"),
+              validName(name) else { return }
+        do {
+            try FileManager.default.createDirectory(at: directory.appendingPathComponent(name), withIntermediateDirectories: false)
+            reloadTree()
+        } catch { errorMessage = "Anlegen fehlgeschlagen: \(error.localizedDescription)" }
+    }
+
+    func promptRename(_ url: URL) {
+        guard let name = Workspace.promptText(title: "Umbenennen", defaultValue: url.lastPathComponent, confirm: "Umbenennen"),
+              name != url.lastPathComponent, validName(name) else { return }
+        let target = url.deletingLastPathComponent().appendingPathComponent(name)
+        guard !FileManager.default.fileExists(atPath: target.path) else { errorMessage = "„\(name)“ gibt es schon."; return }
+        do {
+            try FileManager.default.moveItem(at: url, to: target)
+            fileMoved(from: url, to: target)
+            reloadTree()
+        } catch { errorMessage = "Umbenennen fehlgeschlagen: \(error.localizedDescription)" }
+    }
+
+    func duplicate(_ url: URL) {
+        let base = url.deletingPathExtension().lastPathComponent
+        let ext = url.pathExtension
+        var counter = 1
+        var target: URL
+        repeat {
+            let suffix = counter == 1 ? " Kopie" : " Kopie \(counter)"
+            target = url.deletingLastPathComponent().appendingPathComponent(base + suffix + (ext.isEmpty ? "" : "." + ext))
+            counter += 1
+        } while FileManager.default.fileExists(atPath: target.path)
+        do {
+            try FileManager.default.copyItem(at: url, to: target)
+            reloadTree()
+        } catch { errorMessage = "Duplizieren fehlgeschlagen: \(error.localizedDescription)" }
+    }
+
+    /// Legt in den Papierkorb (wiederherstellbar). Offene Tabs der Datei bleiben stehen.
+    func trash(_ url: URL) {
+        do {
+            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+            reloadTree()
+        } catch { errorMessage = "Papierkorb fehlgeschlagen: \(error.localizedDescription)" }
+    }
+
+    /// Offene Dokumente folgen einer umbenannten Datei oder einem umbenannten Ordner.
+    func fileMoved(from old: URL, to new: URL) {
+        for doc in documents {
+            guard let current = doc.url else { continue }
+            if current == old {
+                doc.url = new
+            } else if current.path.hasPrefix(old.path + "/") {
+                doc.url = URL(fileURLWithPath: new.path + current.path.dropFirst(old.path.count))
+            }
+        }
     }
 }
 

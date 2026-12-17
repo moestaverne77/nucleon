@@ -23,12 +23,41 @@ struct SidebarView: View {
                     Label(node.name, systemImage: node.isDirectory ? "folder" : "doc.text")
                 }
                 .listStyle(.sidebar)
+                .contextMenu(forSelectionType: URL.self) { urls in
+                    if let url = urls.first {
+                        itemMenu(for: url)
+                    } else if let root = workspace.root {
+                        Button("Neue Datei …") { workspace.promptNewFile(in: root) }
+                        Button("Neuer Ordner …") { workspace.promptNewFolder(in: root) }
+                        Divider()
+                        Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([root]) }
+                    }
+                }
                 .onChange(of: selection) { _, url in
                     guard let url, let node = find(url, in: workspace.tree), !node.isDirectory else { return }
                     workspace.open(url)
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func itemMenu(for url: URL) -> some View {
+        let isDirectory = find(url, in: workspace.tree)?.isDirectory ?? false
+        let parent = isDirectory ? url : url.deletingLastPathComponent()
+        Button("Neue Datei …") { workspace.promptNewFile(in: parent) }
+        Button("Neuer Ordner …") { workspace.promptNewFolder(in: parent) }
+        Divider()
+        Button("Umbenennen …") { workspace.promptRename(url) }
+        Button("Duplizieren") { workspace.duplicate(url) }
+        Divider()
+        Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        Button("Pfad kopieren") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(url.path, forType: .string)
+        }
+        Divider()
+        Button("In den Papierkorb legen", role: .destructive) { workspace.trash(url) }
     }
 
     private func find(_ url: URL, in nodes: [FileNode]) -> FileNode? {

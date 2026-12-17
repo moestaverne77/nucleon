@@ -62,6 +62,26 @@ final class Document: Identifiable {
         lineEnding = "LF"
     }
 
+    /// Optionales Aufräumen beim Speichern: Leerzeichen am Zeilenende entfernen, Zeilenumbruch am Dateiende.
+    func applySaveCleanup(trimTrailing: Bool, finalNewline: Bool) {
+        guard trimTrailing || finalNewline else { return }
+        var changed = false
+        storage.beginEditing()
+        if trimTrailing, let regex = try? NSRegularExpression(pattern: #"[ \t]+(?=\r?$)"#, options: .anchorsMatchLines) {
+            let matches = regex.matches(in: storage.string, range: NSRange(location: 0, length: storage.length))
+            for match in matches.reversed() {          // von hinten, damit die Positionen stimmen
+                storage.replaceCharacters(in: match.range, with: "")
+                changed = true
+            }
+        }
+        if finalNewline, storage.length > 0, !storage.string.hasSuffix("\n") {
+            storage.replaceCharacters(in: NSRange(location: storage.length, length: 0), with: lineEnding == "CRLF" ? "\r\n" : "\n")
+            changed = true
+        }
+        storage.endEditing()
+        if changed { revision += 1 }
+    }
+
     /// Lädt den Inhalt neu von der Platte (nach „Alle ersetzen“).
     func reloadFromDisk() throws {
         guard let url else { return }
