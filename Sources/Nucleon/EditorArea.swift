@@ -81,15 +81,16 @@ private struct TabStrip: View {
     @AppStorage("editorFontSize") private var fontSize = 13.0
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                ForEach(pane.documents) { doc in
-                    TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
-                }
+        // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste,
+        // der Tab-Hintergrund ragte dadurch über die Trennlinie. Viele Tabs werden schmaler, nicht gescrollt.
+        HStack(spacing: 0) {
+            ForEach(pane.documents) { doc in
+                TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
             }
-            // Der erste Tab-Name beginnt in der Textspalte; der Tab-Hintergrund beginnt 12 pt davor.
-            .padding(.leading, max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 12, 0))
+            Spacer(minLength: 0)
         }
+        // Der erste Tab-Name beginnt in der Textspalte; der Tab-Hintergrund beginnt 12 pt davor.
+        .padding(.leading, max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 12, 0))
         .frame(height: 30)
         .clipped()
     }
@@ -111,6 +112,7 @@ private struct TabItem: View {
             } label: {
                 Text(doc.name)
                     .lineLimit(1)
+                    .truncationMode(.middle)
                     .fontWeight(isActive ? .semibold : .regular)
                     .foregroundStyle(isActive && paneIsFocused ? .primary : .secondary)
             }
@@ -126,6 +128,7 @@ private struct TabItem: View {
             .accessibilityLabel("\(doc.name) schließen")
         }
         .padding(.horizontal, 12)
+        .frame(minWidth: 60, maxWidth: 220)
         .frame(height: 30)
         .background(isActive ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)) // Zustand, kein Container
         .onHover { hovering = $0 }
