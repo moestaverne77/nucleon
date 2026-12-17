@@ -17,8 +17,8 @@ struct ContentView: View {
         } detail: {
             EditorArea()
         }
+        // Der Titel bleibt für Window-Menü und Mission Control erhalten, wird aber nicht in der Titelleiste gezeigt.
         .navigationTitle(workspace.root?.lastPathComponent ?? "Nucleon")
-        .navigationSubtitle(workspace.active.map { doc in doc.url.map { workspace.relativePath($0) } ?? "Unbenannt" } ?? "")
         .inspector(isPresented: $ws.showsInspector) {
             InspectorView()
                 .inspectorColumnWidth(min: 200, ideal: 240, max: 360)
@@ -76,6 +76,7 @@ struct ContentView: View {
 
     /// Merkt sich das Fenster, das zuletzt Key-Window war.
     private func track(_ window: NSWindow) {
+        window.titleVisibility = .hidden
         if window.isKeyWindow { Workspace.frontmost = workspace }
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak workspace] _ in
             Workspace.frontmost = workspace
