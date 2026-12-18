@@ -110,9 +110,9 @@ Vor dem Start unter Einstellungen → Allgemein „Auf Standardwerte zurücksetz
 - [ ] **G2** `sample.py`: `def`+Tab bzw. `im`+Tab (Atom-Snippet „Import“). *Erwartet:* Text mit Platzhalter.
 - [ ] **G3** `sample.swift`: `guard`+Tab, `func`+Tab (eingebaute Swift-Snippets).
 - [ ] **G4** ⌃⇧S. *Erwartet:* Palette mit Snippets der Sprache; Suche „for“; Enter fügt ein.
-- [ ] **G5** Text markieren, ⌃⇧S, Snippet mit `$SELECTION` wählen (siehe H unten, erst Eigene Snippets anlegen).
 - [ ] **G6** Bearbeiten → Eigene Snippets bearbeiten … *Erwartet:* `~/.nucleon/snippets.json` mit Vorlage öffnet sich. Ändere `todo` → Neue Datei, `todo`+Tab. *Erwartet:* `// TODO: …`.
-- [ ] **G7** Esc oder Mausklick während eines Snippets. *Erwartet:* Sitzung endet, Tab fügt wieder Leerzeichen ein.
+- [ ] **G7** Eigenes Snippet mit `$SELECTION` anlegen (z. B. `{ "name": "Rahmen", "prefix": "rahmen", "body": "/* $SELECTION */" }` unter `"*"`), Text markieren, ⌃⇧S, „Rahmen“ wählen. *Erwartet:* die Auswahl steht in `/* … */`.
+- [ ] **G8** Esc oder Mausklick während eines Snippets. *Erwartet:* Sitzung endet, Tab fügt wieder Leerzeichen ein.
 
 ## H. Suchen
 
