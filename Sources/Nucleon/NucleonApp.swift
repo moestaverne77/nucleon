@@ -2,7 +2,47 @@ import SwiftUI
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var launched = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) { installOpenHandler() }
+
+    /// SwiftUI reicht bei mehreren gleichzeitig geöffneten Dateien nur die erste weiter. Deshalb nehmen wir das
+    /// Apple-Event „Dokumente öffnen“ selbst an und bekommen so alle Dateien auf einmal.
+    private func installOpenHandler() {
+        NSAppleEventManager.shared().setEventHandler(
+            self, andSelector: #selector(handleOpenDocuments(_:withReply:)),
+            forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEOpenDocuments))
+    }
+
+    @objc private func handleOpenDocuments(_ event: NSAppleEventDescriptor, withReply reply: NSAppleEventDescriptor) {
+        guard let list = event.paramDescriptor(forKeyword: keyDirectObject) else { return }
+        var urls: [URL] = []
+        if list.numberOfItems > 0 {
+            for index in 1...list.numberOfItems {
+                if let url = list.atIndex(index)?.fileURLValue { urls.append(url) }
+            }
+        } else if let url = list.fileURLValue {
+            urls.append(url)
+        }
+        guard !urls.isEmpty else { return }
+        DispatchQueue.main.async { self.route(urls) }
+    }
+
+    private func route(_ urls: [URL]) {
+        if let workspace = Workspace.frontmost {
+            workspace.openItems(urls)
+            return
+        }
+        Workspace.pendingURLs.append(contentsOf: urls)       // das neue Fenster holt sie ab
+        // App läuft schon, aber ohne Fenster: eines aufmachen.
+        if launched, !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+            NSApp.sendAction(Selector(("newWindowForTab:")), to: nil, from: nil)
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        installOpenHandler()
+        launched = true
         // Nötig, wenn die App per `swift run` ohne App-Bundle gestartet wird.
         NSApp.setActivationPolicy(.regular)
         // Als gebaute App liefert der Asset-Katalog das Icon; nur ohne Bundle (swift run) zeichnen wir es selbst.
@@ -12,13 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Finder „Öffnen mit“, Drop auf das Dock-Icon, `open -a Nucleon datei`.
-    func application(_ application: NSApplication, open urls: [URL]) {
-        if let workspace = Workspace.frontmost {
-            workspace.openItems(urls)
-        } else {
-            Workspace.pendingURLs.append(contentsOf: urls)   // Fenster erscheint gleich und holt sie ab
-        }
-    }
+    func application(_ application: NSApplication, open urls: [URL]) { route(urls) }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
