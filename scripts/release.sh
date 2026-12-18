@@ -47,6 +47,16 @@ IDENTITY="$(security find-identity -v -p codesigning | grep 'Developer ID Applic
 [ -n "$IDENTITY" ] || { echo "Kein „Developer ID Application“-Zertifikat für Team $TEAM_ID im Schlüsselbund."; exit 1; }
 echo "  Signatur: $IDENTITY"
 
+# Bricht etwas ab, wird die geänderte project.yml wieder zurückgesetzt.
+RELEASE_DONE=0
+cleanup() {
+  if [ "$RELEASE_DONE" != 1 ]; then
+    git checkout -- project.yml 2>/dev/null || true
+    echo "✗ Abgebrochen. project.yml wurde zurückgesetzt."
+  fi
+}
+trap cleanup EXIT
+
 echo "▸ Versionsnummern setzen"
 BUILD="$(grep -E '^\s*CURRENT_PROJECT_VERSION:' project.yml | head -1 | sed -E 's/[^0-9]*([0-9]+).*/\1/')"
 BUILD=$((BUILD + 1))
@@ -90,7 +100,8 @@ codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 (cd dist && shasum -a 256 "$APP-$VERSION.zip" "$APP-$VERSION.dmg" > SHA256SUMS.txt)
 
 if [ "$DRY_RUN" = 1 ]; then
-  git checkout project.yml          # Versionsnummern zurücksetzen
+  git checkout -- project.yml       # Versionsnummern zurücksetzen
+  RELEASE_DONE=1
   echo "✓ Probelauf fertig. Ergebnis liegt in dist/ (ZIP, DMG, Prüfsummen); nichts wurde veröffentlicht."
   exit 0
 fi
@@ -98,6 +109,7 @@ fi
 echo "▸ Version committen, pushen, Release anlegen"
 git add project.yml
 git commit -q -m "Version $VERSION"
+RELEASE_DONE=1
 git tag "$TAG"
 git push origin HEAD "$TAG"
 gh release create "$TAG" "$ZIP" "$DMG" dist/SHA256SUMS.txt --title "$APP $VERSION" --notes "$NOTES"
