@@ -80,7 +80,7 @@ private let englishStrings: [String: String] = [
     "Neue Datei …": "New File…", "Neuer Ordner …": "New Folder…", "Neuer Ordner": "New Folder", "Im Finder zeigen": "Show in Finder",
     "Umbenennen …": "Rename…", "Umbenennen": "Rename", "Duplizieren": "Duplicate", "In den Papierkorb legen": "Move to Trash",
     "Keine Datei geöffnet": "No File Open", "Wähle eine Datei in der Seitenleiste oder drücke ⌘P.": "Choose a file in the sidebar or press ⌘P.",
-    "Alle Tabs": "All Tabs", "%@ schließen": "Close %@",
+    "Alle Tabs": "All Tabs", "Weitere Tabs": "More Tabs", "%@ schließen": "Close %@",
     // Statusleiste
     "Zeile %d, Spalte %d": "Line %d, Column %d", "%d Auswahlen": "%d selections", "%d markiert": "%d selected",
     "Gehe zu Zeile (⌃G)": "Go to Line (⌃G)", "Automatisch nach Dateiendung": "Detect from File Extension",

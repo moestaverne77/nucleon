@@ -84,9 +84,11 @@ struct PaneView: View {
     }
 }
 
-private struct WidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+private struct TabWidthsKey: PreferenceKey {
+    static var defaultValue: [UUID: CGFloat] = [:]
+    static func reduce(value: inout [UUID: CGFloat], nextValue: () -> [UUID: CGFloat]) {
+        value.merge(nextValue()) { _, new in new }
+    }
 }
 
 private struct TabStrip: View {
@@ -95,75 +97,101 @@ private struct TabStrip: View {
     let paneIsFocused: Bool
     @AppStorage("showLineNumbers") private var showLineNumbers = true
     @AppStorage("editorFontSize") private var fontSize = 14.0
-    @State private var contentWidth: CGFloat = 0
+    @State private var widths: [UUID: CGFloat] = [:]
     @State private var availableWidth: CGFloat = 0
 
     private var leading: CGFloat {
         max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 8, 0)
     }
 
+    private var contentWidth: CGFloat { pane.documents.reduce(0) { $0 + (widths[$1.id] ?? 0) } }
+
     /// Die Tabs passen nicht mehr in die Zeile.
-    private var overflows: Bool { contentWidth + leading + 30 > availableWidth && availableWidth > 0 }
+    private var overflows: Bool { availableWidth > 0 && contentWidth + leading > availableWidth }
+
+    /// Welche Tabs in der Zeile Platz haben: der aktive immer, dazu die übrigen in Reihenfolge, solange es reicht.
+    private var visibleIDs: Set<UUID> {
+        guard overflows else { return Set(pane.documents.map(\.id)) }
+        let budget = availableWidth - leading - 34          // 34 pt für das Überlauf-Menü
+        var ids = Set<UUID>()
+        var used: CGFloat = 0
+        if let active = pane.activeID {
+            ids.insert(active)
+            used += widths[active] ?? 0
+        }
+        for doc in pane.documents where !ids.contains(doc.id) {
+            let width = widths[doc.id] ?? 0
+            if used + width > budget { break }
+            ids.insert(doc.id)
+            used += width
+        }
+        return ids
+    }
+
+    private func tab(_ doc: Document) -> some View {
+        TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
+    }
 
     var body: some View {
-        // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste,
-        // der Tab-Hintergrund ragte dadurch über die Trennlinie. Was nicht passt, steht im Überlauf-Menü.
+        // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste.
         // Die Tabs liegen als Overlay auf einer Fläche mit fester Höhe und beliebiger Breite: ihre Gesamtbreite
         // darf nie die Mindestbreite des Bereichs bestimmen, sonst quetscht eine lange Tab-Leiste die Seitenleiste zusammen.
+        let visible = visibleIDs
         Color.clear
             .frame(maxWidth: .infinity)
             .frame(height: 30)
             .overlay(alignment: .leading) {
+                // Sichtbare Tabs; der Tab beginnt an der Trennlinie der Zeilennummern-Spalte.
+                HStack(spacing: 0) {
+                    ForEach(pane.documents.filter { visible.contains($0.id) }) { doc in tab(doc) }
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.leading, leading)
+            }
+            // Unsichtbare Messkopie aller Tabs, damit die Breiten auch der ausgeblendeten Tabs bekannt sind.
+            .background(alignment: .leading) {
                 HStack(spacing: 0) {
                     ForEach(pane.documents) { doc in
-                        TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
+                        tab(doc).background(GeometryReader { proxy in
+                            Color.clear.preference(key: TabWidthsKey.self, value: [doc.id: proxy.size.width])
+                        })
                     }
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .background(GeometryReader { proxy in
-                    Color.clear.preference(key: WidthKey.self, value: proxy.size.width)
-                })
-                .onPreferenceChange(WidthKey.self) { contentWidth = $0 }
-                // Der Tab beginnt genau an der Trennlinie der Zeilennummern-Spalte; sein Name steht dann am Textanfang
-                // (Spaltenbreite + 8 pt Textrand = Tab-Einzug von 8 pt).
-                .padding(.leading, leading)
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .onPreferenceChange(TabWidthsKey.self) { widths = $0 }
             }
             .clipped()
             .background(GeometryReader { proxy in
                 Color.clear.onAppear { availableWidth = proxy.size.width }
                     .onChange(of: proxy.size.width) { _, width in availableWidth = width }
             })
-        .overlay(alignment: .trailing) {
-            if overflows {
-                Menu {
-                    ForEach(pane.documents) { doc in
-                        Button {
-                            // Den gewählten Tab nach vorn holen, damit er sichtbar ist.
-                            if let index = pane.documents.firstIndex(where: { $0.id == doc.id }) {
-                                pane.documents.move(fromOffsets: IndexSet(integer: index), toOffset: 0)
-                            }
-                            pane.activeID = doc.id
-                            workspace.focusedPaneID = pane.id
-                        } label: {
-                            if doc.id == pane.activeID {
-                                Label(doc.name, systemImage: "checkmark")
-                            } else {
-                                Text(doc.name)
+            .overlay(alignment: .trailing) {
+                if overflows {
+                    // Nur die Tabs, die in der Zeile keinen Platz mehr haben.
+                    let hidden = pane.documents.filter { !visible.contains($0.id) }
+                    Menu {
+                        ForEach(hidden) { doc in
+                            Button(doc.name) {
+                                pane.activeID = doc.id
+                                workspace.focusedPaneID = pane.id
                             }
                         }
+                    } label: {
+                        Label("\(hidden.count)", systemImage: "chevron.down")
+                            .labelStyle(.titleAndIcon)
                     }
-                } label: {
-                    Image(systemName: "chevron.down")
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .padding(.horizontal, 8)
+                    .frame(height: 30)
+                    .background(.bar)
+                    .accessibilityLabel(L("Weitere Tabs"))
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .padding(.horizontal, 8)
-                .frame(height: 30)
-                .background(.bar)
-                .accessibilityLabel(L("Alle Tabs"))
             }
-        }
     }
 }
 
