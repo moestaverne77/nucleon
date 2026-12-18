@@ -120,9 +120,9 @@ final class LineNumberRuler: NSRulerView {
             // Falt-Pfeil: ▸ bei gefalteten, ▾ bei faltbaren Kopfzeilen.
             if foldable.contains(line) {
                 let isFolded = regions.first { $0.headerLine == line }.map { folds.contains($0.hidden) } ?? false
-                if isFolded || hovering == line {
+                do {
                     let mark = (isFolded ? "▸" : "▾") as NSString
-                    let markAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: fontSize - 2), .foregroundColor: NSColor.tertiaryLabelColor]
+                    let markAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: fontSize - 2), .foregroundColor: (isFolded || hovering == line) ? NSColor.secondaryLabelColor : NSColor.tertiaryLabelColor.withAlphaComponent(0.5)]
                     mark.draw(at: NSPoint(x: 4, y: y + (fragment.height - fontSize) / 2), withAttributes: markAttrs)
                 }
             }

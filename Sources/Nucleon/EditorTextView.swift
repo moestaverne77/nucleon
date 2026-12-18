@@ -181,7 +181,7 @@ struct EditorTextView: NSViewRepresentable {
         }
 
         private weak var scrollView: NSScrollView?
-        private var restoring = false
+        private var restoring = true          // bis das erste Layout steht, nichts aufzeichnen
         private var boundsObserver: NSObjectProtocol?
 
         func attach(textView: NSTextView, layoutManager: NSLayoutManager, scroll: NSScrollView) {
@@ -212,27 +212,27 @@ struct EditorTextView: NSViewRepresentable {
         /// Merkt sich Scrollposition und Auswahl dieser Ansicht (nicht, solange die alte Position noch einspielt).
         func saveViewState() {
             guard !restoring, let tv = textView, let scroll = scrollView else { return }
-            document.viewStates[pane.id] = Document.ViewState(scrollY: scroll.contentView.bounds.origin.y,
+            document.viewStates[pane.id] = Document.ViewState(scrollY: max(0, scroll.contentView.bounds.origin.y),
                                                              selection: tv.selectedRange())
         }
 
         /// Stellt Scrollposition und Auswahl wieder her. Das Layout steht erst nach dem ersten Durchlauf,
         /// deshalb zweimal (sofort danach und kurz darauf).
         func restoreViewState() {
-            guard let saved = document.viewStates[pane.id] else { return }
-            restoring = true
+            let saved = document.viewStates[pane.id]
             func apply() {
-                guard let tv = self.textView, let scroll = self.scrollView else { return }
+                guard let saved, let tv = self.textView, let scroll = self.scrollView, let container = tv.textContainer else { return }
                 let length = (tv.string as NSString).length
                 let loc = min(saved.selection.location, length)
                 tv.setSelectedRange(NSRange(location: loc, length: min(saved.selection.length, length - loc)))
-                tv.layoutManager?.ensureLayout(for: tv.textContainer!)
+                tv.layoutManager?.ensureLayout(for: container)
                 let maxY = max(0, tv.frame.height - scroll.contentView.bounds.height)
-                scroll.contentView.scroll(to: NSPoint(x: 0, y: min(saved.scrollY, maxY)))
+                // Immer ganz links beginnen; setSelectedRange kann sonst seitwärts scrollen.
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: max(0, min(saved.scrollY, maxY))))
                 scroll.reflectScrolledClipView(scroll.contentView)
             }
             DispatchQueue.main.async { apply() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
                 apply()
                 self?.restoring = false
             }
