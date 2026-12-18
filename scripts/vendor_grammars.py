@@ -114,7 +114,8 @@ for t, srcs, paths in targets:
     lines.append('            path: "Sources/%s",' % t)
     lines.append('            sources: [' + ", ".join('"%s"' % s for s in srcs) + '],')
     lines.append('            publicHeadersPath: "include",')
-    lines.append('            cSettings: [' + ", ".join('.headerSearchPath("%s")' % p for p in paths) + ']')
+    # -w: Warnungen der fremden Parser-Quellen stummschalten (sie sind unverändert aus den Original-Repos).
+    lines.append('            cSettings: [' + ", ".join('.headerSearchPath("%s")' % p for p in paths) + ', .unsafeFlags(["-w"])]')
     lines.append('        ),')
 lines += ['    ],', '    cLanguageStandard: .c11', ')', '']
 open(os.path.join(out, "Package.swift"), "w").write("\n".join(lines))

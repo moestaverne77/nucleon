@@ -31,7 +31,7 @@ struct DiffView: View {
             .padding(12)
             Divider()
 
-            if let lines {
+            if lines != nil {
                 if changeCount == 0 {
                     ContentUnavailableView(L("Keine Unterschiede"), systemImage: "checkmark.circle")
                 } else {
