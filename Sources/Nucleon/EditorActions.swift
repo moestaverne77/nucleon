@@ -165,14 +165,22 @@ enum EditorActions {
 
     private static func setRanges(_ tv: NSTextView, _ ranges: [NSRange]) {
         guard !ranges.isEmpty else { return }
+        if let focusing = tv as? FocusingTextView {
+            focusing.setMultiSelection(ranges)
+            return
+        }
         tv.setSelectedRanges(ranges.map { NSValue(range: $0) }, affinity: .downstream, stillSelecting: false)
         if let last = ranges.last { tv.scrollRangeToVisible(last) }
+    }
+
+    private static func currentRanges(_ tv: NSTextView) -> [NSRange] {
+        (tv as? FocusingTextView)?.allRanges ?? tv.selectedRanges.map(\.rangeValue)
     }
 
     /// ⌘D: nächstes Vorkommen des markierten Textes zur Auswahl hinzufügen.
     static func selectNextOccurrence() {
         guard let tv = textView else { return }
-        var ranges = tv.selectedRanges.map(\.rangeValue)
+        var ranges = currentRanges(tv)
         guard let last = ranges.last else { return }
         if last.length == 0 { tv.selectWord(nil); return }
         let ns = tv.string as NSString
@@ -208,7 +216,7 @@ enum EditorActions {
     /// Cursor in der Zeile darüber oder darunter hinzufügen, gleiche Spalte.
     static func addSelection(above: Bool) {
         guard let tv = textView else { return }
-        var ranges = tv.selectedRanges.map(\.rangeValue)
+        var ranges = currentRanges(tv)
         guard let edge = above ? ranges.first : ranges.last else { return }
         let ns = tv.string as NSString
         let lineRange = ns.lineRange(for: NSRange(location: edge.location, length: 0))
@@ -231,7 +239,7 @@ enum EditorActions {
     }
 
     static func consolidateSelections() {
-        guard let tv = textView, let last = tv.selectedRanges.map(\.rangeValue).last else { return }
+        guard let tv = textView, let last = currentRanges(tv).last else { return }
         setRanges(tv, [last])
     }
 
@@ -240,7 +248,7 @@ enum EditorActions {
         guard let tv = textView else { return }
         let ns = tv.string as NSString
         var result: [NSRange] = []
-        for range in tv.selectedRanges.map(\.rangeValue) {
+        for range in currentRanges(tv) {
             guard range.length > 0 else { result.append(range); continue }
             var index = range.location
             while index < NSMaxRange(range) {

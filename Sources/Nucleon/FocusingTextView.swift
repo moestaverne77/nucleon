@@ -112,11 +112,82 @@ final class FocusingTextView: NSTextView {
         if let select { setSelectedRange(select) }
     }
 
+    // MARK: Mehrere Cursor
+    // NSTextView fasst mehrere leere Auswahlen zu einer zusammen. Deshalb hält die Ansicht zusätzliche Cursor selbst
+    // (`extraCarets`), zeichnet sie und bearbeitet an allen Stellen zugleich.
+
+    var extraCarets: [Int] = []
+    private var internalSelection = false
+    private var inMultiEdit = false
+
+    /// Alle Auswahlbereiche samt zusätzlichen Cursorn, nach Position sortiert.
+    var allRanges: [NSRange] {
+        (selectedRanges.map(\.rangeValue) + extraCarets.map { NSRange(location: $0, length: 0) })
+            .sorted { $0.location < $1.location }
+    }
+
+    /// Setzt mehrere Bereiche; sind alle leer, werden sie als eigene Cursor geführt.
+    func setMultiSelection(_ ranges: [NSRange]) {
+        guard let last = ranges.last else { return }
+        internalSelection = true
+        defer { internalSelection = false; needsDisplay = true }
+        if ranges.count > 1, ranges.allSatisfy({ $0.length == 0 }) {
+            setSelectedRanges([NSValue(range: last)], affinity: .downstream, stillSelecting: false)
+            extraCarets = ranges.dropLast().map(\.location)
+        } else {
+            extraCarets = []
+            setSelectedRanges(ranges.map { NSValue(range: $0) }, affinity: .downstream, stillSelecting: false)
+        }
+        scrollRangeToVisible(last)
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        if !internalSelection, !extraCarets.isEmpty { extraCarets = []; needsDisplay = true }
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+    }
+
+    override func setSelectedRange(_ charRange: NSRange, affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        if !internalSelection, !extraCarets.isEmpty { extraCarets = []; needsDisplay = true }
+        super.setSelectedRange(charRange, affinity: affinity, stillSelecting: stillSelecting)
+    }
+
+    override func didChangeText() {
+        if !inMultiEdit, !extraCarets.isEmpty { extraCarets = [] }      // z. B. Rückgängig: Cursor-Positionen stimmen nicht mehr
+        super.didChangeText()
+    }
+
+    private func drawExtraCarets() {
+        guard !extraCarets.isEmpty, let layout = layoutManager, let container = textContainer, let font else { return }
+        let length = (string as NSString).length
+        let origin = textContainerOrigin
+        (insertionPointColor).setFill()
+        for location in extraCarets where location <= length {
+            var x: CGFloat
+            var y: CGFloat
+            if length == 0 {
+                x = 0; y = 0
+            } else if location < length {
+                let glyph = layout.glyphIndexForCharacter(at: location)
+                let frag = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                x = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container).minX
+                y = frag.minY
+            } else {
+                let glyph = layout.glyphIndexForCharacter(at: length - 1)
+                let frag = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                let box = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+                let endsLine = (string as NSString).character(at: length - 1) == 10
+                x = endsLine ? 0 : box.maxX
+                y = endsLine ? layout.extraLineFragmentRect.minY : frag.minY
+            }
+            NSRect(x: (x + origin.x).rounded(), y: y + origin.y, width: 1.5, height: font.ascender - font.descender).fill()
+        }
+    }
+
     /// Bearbeitet alle Auswahlbereiche auf einmal (Mehrfachauswahl); `edit` liefert je Bereich, was durch was ersetzt wird.
     /// NSTextView tippt bei mehreren Bereichen nicht zuverlässig in alle, deshalb machen wir es selbst.
     private func editAllRanges(_ edit: (NSRange) -> (range: NSRange, text: String)) {
         guard let storage = textStorage else { return }
-        let source = selectedRanges.map(\.rangeValue).sorted { $0.location < $1.location }
+        let source = allRanges
         var edits: [(range: NSRange, text: String)] = []
         for range in source {
             var e = edit(range)
@@ -128,18 +199,20 @@ final class FocusingTextView: NSTextView {
         }
         guard shouldChangeText(inRanges: edits.map { NSValue(range: $0.range) }, replacementStrings: edits.map(\.text)) else { return }
         var delta = 0
-        var carets: [NSValue] = []
+        var carets: [NSRange] = []
+        inMultiEdit = true
+        defer { inMultiEdit = false }
         storage.beginEditing()
         for e in edits {
             let target = NSRange(location: e.range.location + delta, length: e.range.length)
             storage.replaceCharacters(in: target, with: e.text)
             let length = (e.text as NSString).length
-            carets.append(NSValue(range: NSRange(location: target.location + length, length: 0)))
+            carets.append(NSRange(location: target.location + length, length: 0))
             delta += length - e.range.length
         }
         storage.endEditing()
         didChangeText()
-        setSelectedRanges(carets, affinity: .downstream, stillSelecting: false)
+        setMultiSelection(carets)
     }
 
     private var indentUnit: String {
@@ -235,6 +308,15 @@ final class FocusingTextView: NSTextView {
     // MARK: Neue Zeile: Einrückung übernehmen
 
     override func insertNewline(_ sender: Any?) {
+        if allRanges.count > 1 {
+            let ns = string as NSString
+            editAllRanges { range in
+                let lineStart = ns.lineRange(for: NSRange(location: range.location, length: 0)).location
+                let prefix = ns.substring(with: NSRange(location: lineStart, length: range.location - lineStart))
+                return (range, "\n" + String(prefix.prefix { $0 == " " || $0 == "\t" }))
+            }
+            return
+        }
         guard Prefs.bool("editorAutoIndent"), selectedRanges.count == 1 else { super.insertNewline(sender); return }
         let ns = string as NSString
         let sel = selectedRange()
@@ -259,7 +341,7 @@ final class FocusingTextView: NSTextView {
     // MARK: Klammern und Anführungszeichen (bracket-matcher)
 
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
-        if selectedRanges.count > 1, replacementRange.location == NSNotFound,
+        if allRanges.count > 1, replacementRange.location == NSNotFound,
            let typed = (insertString as? String) ?? (insertString as? NSAttributedString)?.string {
             editAllRanges { ($0, typed) }
             return
@@ -310,7 +392,7 @@ final class FocusingTextView: NSTextView {
     }
 
     override func deleteBackward(_ sender: Any?) {
-        if selectedRanges.count > 1 {
+        if allRanges.count > 1 {
             editAllRanges { range in
                 if range.length > 0 || range.location == 0 { return (range, "") }
                 return (NSRange(location: range.location - 1, length: 1), "")
@@ -333,6 +415,7 @@ final class FocusingTextView: NSTextView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        drawExtraCarets()
         if wrapGuideColumn > 0, let font {
             let advance = ("M" as NSString).size(withAttributes: [.font: font]).width
             let x = textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5) + advance * CGFloat(wrapGuideColumn)
