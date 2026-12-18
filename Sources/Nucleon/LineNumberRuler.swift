@@ -122,8 +122,10 @@ final class LineNumberRuler: NSRulerView {
                 let isFolded = regions.first { $0.headerLine == line }.map { folds.contains($0.hidden) } ?? false
                 do {
                     let mark = (isFolded ? "▸" : "▾") as NSString
-                    let markAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: fontSize - 2), .foregroundColor: (isFolded || hovering == line) ? NSColor.secondaryLabelColor : NSColor.tertiaryLabelColor.withAlphaComponent(0.5)]
-                    mark.draw(at: NSPoint(x: 4, y: y + (fragment.height - fontSize) / 2), withAttributes: markAttrs)
+                    let markAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: fontSize + 2), .foregroundColor: (isFolded || hovering == line) ? NSColor.secondaryLabelColor : NSColor.tertiaryLabelColor.withAlphaComponent(0.5)]
+                    let markSize = mark.size(withAttributes: markAttrs)
+                    let textHeight = (tv.font?.ascender ?? 12) - (tv.font?.descender ?? -3)
+                    mark.draw(at: NSPoint(x: 2, y: y + (textHeight - markSize.height) / 2), withAttributes: markAttrs)
                 }
             }
             if showsMarks, let mark = document.gitMarks[line] {
