@@ -54,6 +54,14 @@ struct QuickOpenView: View {
             return all.filter { FuzzyMatch.score(query: query, in: $0.title) != nil }
         case .projectSearch:
             return []
+        case .snippets:
+            guard let doc = workspace.active else { return [] }
+            return SnippetLibrary.snippets(forExtension: doc.syntaxExtension).compactMap { snippet in
+                guard FuzzyMatch.score(query: query, in: snippet.name + " " + snippet.prefix) != nil else { return nil }
+                return Item(id: snippet.prefix + snippet.name, title: snippet.name, subtitle: snippet.prefix) {
+                    DispatchQueue.main.async { EditorActions.insertSnippet(snippet) }
+                }
+            }
         case .symbols:
             guard let doc = workspace.active else { return [] }
             var list: [Item] = []
@@ -122,6 +130,7 @@ struct QuickOpenView: View {
         case .commands: return L("Befehl eingeben")
         case .line: return L("Zeilennummer eingeben")
         case .projectSearch: return ""
+        case .snippets: return L("Snippet suchen")
         case .symbols: return L("Symbol suchen")
         }
     }

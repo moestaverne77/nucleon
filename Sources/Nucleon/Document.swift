@@ -41,6 +41,17 @@ final class Document: Identifiable {
         }
     }
 
+    static func name(of encoding: String.Encoding) -> String {
+        switch encoding {
+        case .utf8: return "UTF-8"
+        case .utf16: return "UTF-16"
+        case .isoLatin1: return "Latin-1"
+        case .macOSRoman: return "Mac Roman"
+        case .windowsCP1252: return "Windows-1252"
+        default: return L("Andere")
+        }
+    }
+
     static func decode(_ data: Data) -> (String, String.Encoding) {
         if let s = String(data: data, encoding: .utf8) { return (s, .utf8) }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]),
@@ -110,6 +121,19 @@ final class Document: Identifiable {
         }
         storage.endEditing()
         if changed { revision += 1 }
+    }
+
+    /// Lädt die Datei mit einer bestimmten Kodierung neu (BBEdit „Reopen Using Encoding“).
+    func reload(encoding enc: String.Encoding) throws {
+        guard let url else { return }
+        let data = try Data(contentsOf: url)
+        guard let string = String(data: data, encoding: enc) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
+        encoding = enc
+        lineEnding = string.contains("\r\n") ? "CRLF" : "LF"
+        storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: string)
+        isDirty = false
+        revision += 1
+        Recovery.discard(self)
     }
 
     /// Lädt den Inhalt neu von der Platte (nach „Alle ersetzen“).

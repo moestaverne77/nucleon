@@ -12,6 +12,21 @@ struct InspectorView: View {
                     LabeledContent(L("Ordner"), value: doc.url?.deletingLastPathComponent().lastPathComponent ?? "–")
                     LabeledContent(L("Typ"), value: (doc.url?.pathExtension).flatMap { $0.isEmpty ? nil : $0 } ?? "–")
                 }
+                Section(L("Offene Dokumente")) {
+                    ForEach(workspace.documents) { open in
+                        Button {
+                            workspace.activate(open)
+                        } label: {
+                            HStack {
+                                Text(open.name).fontWeight(open.id == doc.id ? .semibold : .regular).lineLimit(1)
+                                Spacer(minLength: 0)
+                                if open.isDirty { Image(systemName: "circle.fill").font(.system(size: 7)).foregroundStyle(.secondary) }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
                 Section(L("Inhalt")) {
                     LabeledContent(L("Zeilen"), value: "\(doc.text.split(separator: "\n", omittingEmptySubsequences: false).count)")
                     LabeledContent(L("Wörter"), value: "\(doc.text.split(whereSeparator: \.isWhitespace).count)")

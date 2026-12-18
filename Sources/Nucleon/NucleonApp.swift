@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let workspaces = Workspace.registry.allObjects
         let dirty = workspaces.flatMap { $0.documents }.filter { $0.isDirty }
-        guard !dirty.isEmpty else { return .terminateNow }
+        guard !dirty.isEmpty else { Recovery.discardAll(); return .terminateNow }
 
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -40,8 +40,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             workspaces.forEach { $0.saveAll() }
-            return workspaces.flatMap { $0.documents }.contains { $0.isDirty } ? .terminateCancel : .terminateNow
+            if workspaces.flatMap({ $0.documents }).contains(where: { $0.isDirty }) { return .terminateCancel }
+            Recovery.discardAll()
+            return .terminateNow
         case .alertSecondButtonReturn:
+            Recovery.discardAll()
             return .terminateNow
         default:
             return .terminateCancel
@@ -77,6 +80,11 @@ struct NucleonCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @AppStorage("editorFontSize") private var fontSize = 14.0
     @AppStorage("editorWrapLines") private var wrapLines = true
+    @AppStorage("editorShowInvisibles") private var showInvisibles = false
+    @AppStorage("showLineNumbers") private var showLineNumbers = true
+    @AppStorage("wrapGuideColumn") private var guideColumn = 80
+    @AppStorage("editorPreferredLineLength") private var preferredLength = 80
+    @AppStorage("editorTabLength") private var tabLength = 2
 
     /// Das Fenster mit Fokus, sonst das zuletzt aktive.
     private var workspace: Workspace? { focusedWorkspace ?? Workspace.frontmost }
@@ -123,6 +131,11 @@ struct NucleonCommands: Commands {
             Button(L("Alle sichern")) { run { $0.saveAll() } }
                 .keyboardShortcut("s", modifiers: [.command, .option])
                 .disabled(!(workspace?.documents.contains { $0.isDirty } ?? false))
+            Divider()
+            Button(L("Mit gesicherter Fassung vergleichen")) { run { $0.compareWithSaved() } }
+                .disabled(workspace?.active?.url == nil)
+            Button(L("Mit Datei vergleichen …")) { run { $0.compareWithFile() } }
+                .disabled(workspace?.active == nil)
             Divider()
             Button(L("Tab schließen")) {
                 if let ws = workspace, ws.active != nil { ws.closeActive() }
@@ -176,7 +189,29 @@ struct NucleonCommands: Commands {
                 Button(L("Zeilen verbinden")) { EditorActions.joinLines() }
                     .keyboardShortcut("j")
             }
+            Button(L("Snippet einfügen …")) { run { $0.palette = .snippets } }
+                .keyboardShortcut("s", modifiers: [.control, .shift])
+                .disabled(workspace?.active == nil)
             Menu(L("Text")) {
+                Menu(L("Zeilen sortieren")) {
+                    Button(L("Aufsteigend")) { EditorActions.transformText { TextTools.sortLines($0) } }
+                    Button(L("Absteigend")) { EditorActions.transformText { TextTools.sortLines($0, descending: true) } }
+                    Button(L("Reihenfolge umkehren")) { EditorActions.transformText { TextTools.reverseLines($0) } }
+                }
+                Button(L("Doppelte Zeilen entfernen")) { EditorActions.transformText { TextTools.uniqueLines($0) } }
+                Button(L("Leerzeilen entfernen")) { EditorActions.transformText { TextTools.removeBlankLines($0) } }
+                Button(L("Zeilen nummerieren")) { EditorActions.transformText { TextTools.numberLines($0) } }
+                Button(L("Text umbrechen")) { EditorActions.transformText { TextTools.wrap($0, width: preferredLength) } }
+                Divider()
+                Button(L("Tabs in Leerzeichen")) { EditorActions.transformText { TextTools.tabsToSpaces($0, tabLength: tabLength) } }
+                Button(L("Einrückung in Tabs")) { EditorActions.transformText { TextTools.leadingSpacesToTabs($0, tabLength: tabLength) } }
+                Divider()
+                Button(L("Gerade Anführungszeichen")) { EditorActions.transformText { TextTools.straightenQuotes($0) } }
+                Button(L("Typografische Anführungszeichen")) {
+                    EditorActions.transformText { TextTools.curlyQuotes($0, english: Localizer.shared.isEnglish) }
+                }
+                Button(L("Erste Buchstaben groß")) { EditorActions.transformText { TextTools.titleCase($0) } }
+                Divider()
                 Button(L("Großbuchstaben")) { EditorActions.transformSelection { $0.uppercased() } }
                 Button(L("Kleinbuchstaben")) { EditorActions.transformSelection { $0.lowercased() } }
                 Divider()
@@ -246,6 +281,9 @@ struct NucleonCommands: Commands {
                 .keyboardShortcut("0")
             Divider()
             Toggle(L("Zeilen umbrechen"), isOn: $wrapLines)
+            Toggle(L("Zeilennummern anzeigen"), isOn: $showLineNumbers)
+            Toggle(L("Unsichtbare Zeichen anzeigen"), isOn: $showInvisibles)
+            Toggle(L("Hilfslinie anzeigen"), isOn: Binding(get: { guideColumn > 0 }, set: { guideColumn = $0 ? 80 : 0 }))
         }
 
         // MARK: Auswahl

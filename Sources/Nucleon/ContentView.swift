@@ -42,6 +42,9 @@ struct ContentView: View {
                 QuickOpenView(mode: mode)
             }
         }
+        .sheet(item: $ws.diffRequest) { request in
+            DiffView(request: request)
+        }
         .alert(L("Fehler"), isPresented: Binding(
             get: { workspace.errorMessage != nil },
             set: { if !$0 { workspace.errorMessage = nil } }
@@ -76,6 +79,7 @@ struct ContentView: View {
             workspace.restore(snapshot)
         }
         restored = true
+        DispatchQueue.main.async { workspace.offerRecovery() }
         if !Workspace.pendingURLs.isEmpty {
             workspace.openItems(Workspace.pendingURLs)
             Workspace.pendingURLs = []

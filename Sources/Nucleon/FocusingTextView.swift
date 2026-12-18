@@ -178,14 +178,23 @@ final class FocusingTextView: NSTextView {
         guard let match = snippets.first(where: { $0.prefix == run }) ?? snippets.first(where: { $0.prefix == word }) else { return false }
         let used = snippets.first(where: { $0.prefix == run }) != nil ? run : word
         let range = NSRange(location: caret - (used as NSString).length, length: (used as NSString).length)
+        expand(match, replacing: range)
+        return true
+    }
+
+    /// Fügt ein Snippet an Stelle von `range` ein (Kürzel + Tab oder Auswahl aus der Palette).
+    func expand(_ snippet: Snippet, replacing range: NSRange) {
+        let ns = string as NSString
+        let lineStart = ns.lineRange(for: NSRange(location: range.location, length: 0)).location
+        let before = ns.substring(with: NSRange(location: lineStart, length: range.location - lineStart))
         let indent = String(before.prefix { $0 == " " || $0 == "\t" })
-        let parsed = SnippetParser.parse(match.body, indent: indent, unit: indentUnit)
-        guard shouldChangeText(in: range, replacementString: parsed.text) else { return true }
+        let selected = range.length > 0 ? ns.substring(with: range) : ""
+        let parsed = SnippetParser.parse(snippet.body, indent: indent, unit: indentUnit, selection: selected)
+        guard shouldChangeText(in: range, replacementString: parsed.text) else { return }
         textStorage?.replaceCharacters(in: range, with: parsed.text)
         didChangeText()
         let newSession = SnippetSession(parsed: parsed, origin: range.location, textView: self)
         if newSession.advance() { session = newSession } else { session = nil }
-        return true
     }
 
     override func mouseDown(with event: NSEvent) { session = nil; super.mouseDown(with: event) }

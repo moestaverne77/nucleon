@@ -225,6 +225,25 @@ private struct StatusBar: View {
         ("Shell", "sh"), ("JSON", "json"), ("YAML", "yml"), ("TOML", "toml"), ("CSS", "css"), ("Konfiguration (INI/CFG)", "cfg"), ("Markdown", "md"),
     ]
 
+    static let encodings: [(name: String, encoding: String.Encoding)] = [
+        ("UTF-8", .utf8), ("UTF-16", .utf16), ("Western (ISO 8859-1)", .isoLatin1),
+        ("Western (Mac Roman)", .macOSRoman), ("Western (Windows 1252)", .windowsCP1252),
+    ]
+
+    /// BBEdit „Reopen Using Encoding“: bei ungesicherten Änderungen erst nachfragen.
+    private func reload(with encoding: String.Encoding) {
+        if document.isDirty {
+            let alert = NSAlert()
+            alert.messageText = L("Ungesicherte Änderungen gehen verloren.")
+            alert.informativeText = L("Die Datei wird mit der gewählten Kodierung neu geladen.")
+            alert.addButton(withTitle: L("Neu laden"))
+            alert.addButton(withTitle: L("Abbrechen"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        do { try document.reload(encoding: encoding) }
+        catch { workspace.errorMessage = L("Die Datei lässt sich nicht als %@ lesen.", Document.name(of: encoding)) }
+    }
+
     private var language: String {
         L(SyntaxHighlighter.languageName(forExtension: document.syntaxExtension))
     }
@@ -246,6 +265,14 @@ private struct StatusBar: View {
             .buttonStyle(.plain)
             .help(L("Gehe zu Zeile (⌃G)"))
             Spacer()
+            Button {
+                workspace.focusedPaneID = pane.id
+                workspace.palette = .symbols
+            } label: {
+                Image(systemName: "list.bullet.indent")
+            }
+            .buttonStyle(.plain)
+            .help(L("Gehe zu Symbol (⌘R)"))
             Menu(language) {
                 Button(L("Automatisch nach Dateiendung")) { document.languageOverride = nil }
                 Divider()
@@ -257,7 +284,23 @@ private struct StatusBar: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help(L("Sprache für Syntax-Hervorhebung wählen"))
-            Text(document.encodingName)
+            Menu(document.encodingName) {
+                Section(L("Neu laden mit Kodierung")) {
+                    ForEach(StatusBar.encodings, id: \.name) { entry in
+                        Button(entry.name) { reload(with: entry.encoding) }
+                            .disabled(document.url == nil)
+                    }
+                }
+                Section(L("Speichern mit Kodierung")) {
+                    ForEach(StatusBar.encodings, id: \.name) { entry in
+                        Button(entry.name) { document.encoding = entry.encoding; document.isDirty = true }
+                    }
+                }
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(L("Kodierung wählen"))
             Menu(document.lineEnding) {
                 Button(L("LF (Unix, macOS)")) { document.convertLineEndings(to: "LF") }
                 Button(L("CRLF (Windows)")) { document.convertLineEndings(to: "CRLF") }

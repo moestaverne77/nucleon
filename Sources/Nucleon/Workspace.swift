@@ -21,6 +21,7 @@ final class Workspace {
     var errorMessage: String?
     var showsInspector = false
     var palette: PaletteMode?
+    var diffRequest: DiffRequest?
     var recentFolders: [URL] = (UserDefaults.standard.stringArray(forKey: "recentFolders") ?? [])
         .map { URL(fileURLWithPath: $0) }
     private var closedItems: [URL] = []
@@ -216,6 +217,7 @@ final class Workspace {
             }
             try data.write(to: url, options: .atomic)
             doc.isDirty = false
+            Recovery.discard(doc)
             refreshGit(doc)
         } catch {
             errorMessage = L("Speichern fehlgeschlagen: %@", error.localizedDescription)
@@ -258,6 +260,7 @@ final class Workspace {
         if doc.isDirty && !isOpenElsewhere(doc, besides: pane) && !confirmClose([doc]) { return }
         if let url = doc.url { closedItems.append(url) }
         pane.documents.remove(at: index)
+        if !isOpenElsewhere(doc, besides: pane) { Recovery.discard(doc) }
         if pane.activeID == doc.id {
             pane.activeID = pane.documents.indices.contains(index) ? pane.documents[index].id : pane.documents.last?.id
         }
@@ -272,7 +275,7 @@ final class Workspace {
         guard !dirty.isEmpty else { return true }
         guard confirmClose(dirty) else { return false }
         // „Nicht sichern“ gewählt: nicht noch einmal beim Beenden nachfragen.
-        dirty.forEach { $0.isDirty = false }
+        dirty.forEach { $0.isDirty = false; Recovery.discard($0) }
         return true
     }
 
@@ -570,6 +573,6 @@ extension Workspace {
 }
 
 enum PaletteMode: String, Identifiable {
-    case files, commands, line, projectSearch, symbols
+    case files, commands, line, projectSearch, symbols, snippets
     var id: String { rawValue }
 }

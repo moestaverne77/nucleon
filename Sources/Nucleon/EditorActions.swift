@@ -23,6 +23,24 @@ enum EditorActions {
         if let tv = textView as? FocusingTextView { action(tv) }
     }
 
+    /// Fügt ein Snippet an der Cursorposition (oder anstelle der Auswahl) ein.
+    static func insertSnippet(_ snippet: Snippet) {
+        guard let tv = textView as? FocusingTextView else { return }
+        tv.window?.makeFirstResponder(tv)
+        tv.expand(snippet, replacing: tv.selectedRange())
+    }
+
+    /// Wendet eine Textfunktion auf die Auswahl an (ganze Zeilen); ohne Auswahl auf das ganze Dokument.
+    static func transformText(_ transform: (String) -> String) {
+        guard let tv = textView else { return }
+        let ns = tv.string as NSString
+        var range = tv.selectedRange()
+        range = range.length == 0 ? NSRange(location: 0, length: ns.length) : ns.lineRange(for: range)
+        guard range.length > 0 else { return }
+        let result = transform(ns.substring(with: range))
+        replace(tv, range: range, with: result, select: NSRange(location: range.location, length: length(result)))
+    }
+
     /// Schickt eine Standardaktion die Responder-Kette entlang (wie ein Tastaturkürzel).
     static func send(_ selector: Selector) {
         NSApp.sendAction(selector, to: nil, from: nil)

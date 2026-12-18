@@ -10,6 +10,7 @@ struct ProjectSearchView: View {
     @State private var matches: [SearchMatch] = []
     @State private var isSearching = false
     @State private var status = ""
+    @AppStorage("searchHistory") private var historyData = ""
     @FocusState private var focused: Bool
 
     private struct Group: Identifiable {
@@ -28,6 +29,19 @@ struct ProjectSearchView: View {
         return order.map { Group(url: $0, matches: table[$0] ?? []) }
     }
 
+    private var history: [String] {
+        historyData.split(separator: "\n").map(String.init)
+    }
+
+    /// Merkt sich die letzten 15 Suchbegriffe, sobald eine Suche Treffer geliefert hat.
+    private func remember(_ query: String) {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty, !q.contains("\n") else { return }
+        var list = history.filter { $0 != q }
+        list.insert(q, at: 0)
+        historyData = list.prefix(15).joined(separator: "\n")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
@@ -36,6 +50,22 @@ struct ProjectSearchView: View {
                         .textFieldStyle(.roundedBorder)
                         .focused($focused)
                         .onKeyPress(.escape) { dismiss(); return .handled }
+                    Menu {
+                        ForEach(history, id: \.self) { entry in
+                            Button(entry) { options.query = entry }
+                        }
+                        if !history.isEmpty {
+                            Divider()
+                            Button(L("Verlauf löschen")) { historyData = "" }
+                        }
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .disabled(history.isEmpty)
+                    .help(L("Frühere Suchen"))
                     Toggle("Aa", isOn: $options.caseSensitive).toggleStyle(.button).help(L("Groß-/Kleinschreibung beachten"))
                     Toggle(".*", isOn: $options.regex).toggleStyle(.button).help(L("Regulärer Ausdruck"))
                     Toggle(L("Wort"), isOn: $options.wholeWord).toggleStyle(.button).help(L("Nur ganze Wörter"))
@@ -126,6 +156,7 @@ struct ProjectSearchView: View {
         if Task.isCancelled { return }
         matches = found
         isSearching = false
+        if !found.isEmpty { remember(current.query) }
     }
 
     private func replaceAll() {

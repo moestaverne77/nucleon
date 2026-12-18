@@ -140,3 +140,13 @@ ignorierte Namen und Ordner-zuerst im Dateibaum, Standard-Kodierung, Positionsan
   (Bearbeiten → Eigene Snippets bearbeiten …).
 - **Farbschemata**: Nucleon (System), One Dark, One Light, Solarized Dark; eigene als JSON in `~/.nucleon/themes/`
   (Felder: name, dark, background, foreground, keyword, type, string, number, comment, function, constant, property).
+
+## Von BBEdit übernommen
+
+- **Textfunktionen** (Bearbeiten → Text): Zeilen sortieren, Duplikate und Leerzeilen entfernen, nummerieren, umbrechen,
+  Tabs ⇄ Leerzeichen, gerade/typografische Anführungszeichen, Groß-/Kleinschreibung. Wirken auf die Auswahl, sonst auf das ganze Dokument.
+- **Vergleichen** (Datei): gesicherte Fassung oder andere Datei, Zeile für Zeile.
+- **Snippet-Palette** (⌃⇧S) mit `$SELECTION` für den markierten Text; Symbol-Knopf in der Statusleiste.
+- **Offene Dokumente** im Inspektor; **Kodierung** in der Statusleiste (neu laden / speichern mit …).
+- **Wiederherstellung**: ungesicherter Text überlebt einen Absturz und wird beim nächsten Start angeboten.
+- **Suchverlauf** in der Projektsuche; Schalter für Unsichtbare Zeichen, Zeilennummern und Hilfslinie im Menü Darstellung.

@@ -89,7 +89,7 @@ struct ParsedSnippet {
 }
 
 enum SnippetParser {
-    static func parse(_ body: String, indent: String, unit: String) -> ParsedSnippet {
+    static func parse(_ body: String, indent: String, unit: String, selection: String = "") -> ParsedSnippet {
         var result = ParsedSnippet()
         let chars = Array(body)
         var pos = 0
@@ -107,6 +107,16 @@ enum SnippetParser {
                 if c == "\n" { emit("\n" + indent); pos += 1; continue }
                 if c == "\t" { emit(unit); pos += 1; continue }
                 if c == "$" {
+                    // $SELECTION / $TM_SELECTED_TEXT: der markierte Text (BBEdit „#SELECTION#“).
+                    var matchedVariable = false
+                    for name in ["TM_SELECTED_TEXT", "SELECTION"] {
+                        let end = pos + 1 + name.count
+                        if end <= chars.count, String(chars[(pos + 1)..<end]) == name {
+                            emit(selection); pos = end; matchedVariable = true
+                            break
+                        }
+                    }
+                    if matchedVariable { continue }
                     // $1  oder  ${1}  oder  ${1:Vorgabe}
                     if pos + 1 < chars.count, chars[pos + 1].isNumber {
                         var j = pos + 1; var number = ""

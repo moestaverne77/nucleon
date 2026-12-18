@@ -191,6 +191,7 @@ struct EditorTextView: NSViewRepresentable {
             ) { [weak self] _ in
                 guard let self, self.document.storage.editedMask.contains(.editedCharacters) else { return }
                 self.document.isDirty = true
+                Recovery.schedule(self.document)
                 self.document.revision += 1
                 (self.textView as? FocusingTextView)?.adjustFolds(editedRange: self.document.storage.editedRange,
                                                                     delta: self.document.storage.changeInLength)
