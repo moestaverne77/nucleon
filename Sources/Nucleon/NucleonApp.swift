@@ -332,7 +332,7 @@ struct NucleonCommands: Commands {
             Button(L("Nächstes Vorkommen auswählen")) { EditorActions.selectNextOccurrence() }
                 .keyboardShortcut("d")
             Button(L("Alle Vorkommen auswählen")) { EditorActions.selectAllOccurrences() }
-                .keyboardShortcut("l", modifiers: [.command, .shift])
+                .keyboardShortcut("a", modifiers: [.command, .option])
             Button(L("Auswahl darüber hinzufügen")) { EditorActions.addSelection(above: true) }
                 .keyboardShortcut(.upArrow, modifiers: [.control, .shift])
             Button(L("Auswahl darunter hinzufügen")) { EditorActions.addSelection(above: false) }

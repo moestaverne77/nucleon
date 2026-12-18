@@ -111,7 +111,7 @@ enum HelpContent {
         # Bearbeiten
 
         **Mehrfachauswahl**
-        - ⌘D wählt das nächste Vorkommen des markierten Wortes hinzu, ⇧⌘L alle Vorkommen.
+        - ⌘D wählt das nächste Vorkommen des markierten Wortes hinzu, ⌥⌘A alle Vorkommen.
         - ⌃⇧↑ und ⌃⇧↓ setzen einen weiteren Cursor darüber oder darunter.
         - ⇧⌘L teilt eine Auswahl in Zeilen.
 
@@ -134,7 +134,7 @@ enum HelpContent {
         # Editing
 
         **Multiple selections**
-        - ⌘D adds the next occurrence of the selected word, ⇧⌘L all occurrences.
+        - ⌘D adds the next occurrence of the selected word, ⌥⌘A all occurrences.
         - ⌃⇧↑ and ⌃⇧↓ add another cursor above or below.
         - ⇧⌘L splits a selection into lines.
 
@@ -269,7 +269,7 @@ enum HelpContent {
         - ⌥⎋ Wort vervollständigen · ⌃⇧S Snippet einfügen
 
         **Auswahl**
-        - ⌘D Nächstes Vorkommen · ⇧⌘L Alle Vorkommen · ⌃⇧↑ ↓ Cursor darüber/darunter
+        - ⌘D Nächstes Vorkommen · ⌥⌘A Alle Vorkommen · ⌃⇧↑ ↓ Cursor darüber/darunter
         - ⇧⌘L In Zeilen teilen · ⌘L Zeile auswählen
 
         **Suchen und Gehen**
@@ -294,7 +294,7 @@ enum HelpContent {
         - ⌥⎋ Complete Word · ⌃⇧S Insert Snippet
 
         **Selection**
-        - ⌘D Next Occurrence · ⇧⌘L All Occurrences · ⌃⇧↑ ↓ Cursor Above/Below
+        - ⌘D Next Occurrence · ⌥⌘A All Occurrences · ⌃⇧↑ ↓ Cursor Above/Below
         - ⇧⌘L Split into Lines · ⌘L Select Line
 
         **Find and Go**
