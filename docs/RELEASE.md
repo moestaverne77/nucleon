@@ -1,5 +1,38 @@
 # Nucleon veröffentlichen
 
+Zwei Wege, wie bei Regal: **lokal auf deinem Mac** (Standard) oder **automatisch auf GitHub**.
+
+## Weg 1: lokal mit `scripts/release.sh` (signiert und notarisiert)
+
+Dasselbe Verfahren wie bei Regal (Team-ID `64L64HAPWZ` steht in `project.yml`).
+
+**Einmalig pro Mac** (hast du für Regal schon gemacht):
+
+1. Zertifikat „Developer ID Application“: Xcode → Settings → Accounts → Team → Manage Certificates → „+“.
+2. Notar-Profil im Schlüsselbund. Das Profil `regal-notary` gehört zum Konto und gilt auch für Nucleon:
+
+```bash
+xcrun notarytool store-credentials regal-notary --apple-id DEINE@APPLE-ID --team-id 64L64HAPWZ
+```
+
+3. Werkzeuge: `brew install gh xcodegen`, dann `gh auth login`.
+
+**Bei jedem Release:** erst alles committen und pushen, dann
+
+```bash
+scripts/release.sh 0.2.0 "Kurzbeschreibung"
+```
+
+Das Skript prüft Werkzeuge, saubere Working Copy und dass die Version frei ist, erhöht die Build-Nummer, setzt
+`MARKETING_VERSION`, baut universell (arm64 + x86_64), signiert mit Developer ID (Hardened Runtime, Zeitstempel),
+notarisiert und heftet das Ticket an, prüft Gatekeeper, erstellt `Nucleon-<Version>.zip` und `.dmg` samt Prüfsummen,
+committet die Versionsänderung, pusht Tag und legt das GitHub-Release an. Anderes Notar-Profil:
+`NOTARY_PROFILE=mein-profil scripts/release.sh …`.
+
+Der Mac-App-Store-Weg ist für Nucleon noch nicht eingerichtet (keine zweite Variante, kein Store-Schema).
+
+## Weg 2: automatisch auf GitHub (Actions)
+
 Der Workflow `.github/workflows/release.yml` baut Nucleon auf GitHub (macOS-Runner) als **universelle App**
 (Apple Silicon und Intel), signiert sie und legt **DMG** und **ZIP** samt Prüfsummen bereit.
 
@@ -23,7 +56,7 @@ melde dich dafür auf github.com an.
 > Kosten: Bei privaten Repositories zählen macOS-Minuten zehnfach gegen das kostenlose Kontingent
 > (2000 Minuten im Monat, also etwa 200 macOS-Minuten). Ein Lauf braucht grob 15 Minuten.
 
-## Ohne Apple-Entwicklerkonto (Vorgabe)
+## Actions ohne hinterlegte Zugangsdaten (Vorgabe)
 
 Ohne hinterlegte Zugangsdaten wird die App **ad hoc signiert**. Sie läuft auf jedem Mac, aber macOS blockiert den
 ersten Start einer heruntergeladenen, nicht notarisierten App. Einmalig:
@@ -38,9 +71,9 @@ xattr -dr com.apple.quarantine /Applications/Nucleon.app
 
 Danach startet sie normal. Für Tests auf deinem eigenen Mac reicht das.
 
-## Mit Apple-Entwicklerkonto (signiert und notarisiert)
+## Actions mit Zugangsdaten (signiert und notarisiert)
 
-Dann startet die App ohne jede Warnung. Voraussetzung ist das Apple Developer Program (99 US-Dollar im Jahr).
+Dann startet die App ohne jede Warnung. Du hast das Entwicklerkonto schon; für Actions müssen Zertifikat und Passwort zusätzlich als Secrets ins Repository, weil der Runner deinen Schlüsselbund nicht kennt.
 
 1. **Zertifikat „Developer ID Application“ erstellen:** developer.apple.com → Certificates → „+“ → Developer ID Application.
    (Oder in Xcode → Settings → Accounts → Manage Certificates → „+“ → Developer ID Application.)

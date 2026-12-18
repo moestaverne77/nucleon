@@ -4,3 +4,5 @@
 DerivedData/
 .DS_Store
 Resources/Info.plist
+build/
+dist/

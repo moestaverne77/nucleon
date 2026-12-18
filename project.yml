@@ -14,8 +14,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_HARDENED_RUNTIME: YES
     CODE_SIGN_STYLE: Automatic
-    # Eigene Team-ID eintragen (Xcode → Signing & Capabilities) oder hier setzen:
-    # DEVELOPMENT_TEAM: ABCDE12345
+    DEVELOPMENT_TEAM: "64L64HAPWZ"
 
 packages:
   SwiftTreeSitter:
