@@ -3,8 +3,22 @@
 Ein nativer macOS-Texteditor im Geist von Atom (Projektordner, Dateibaum, Tabs, Fuzzy-Finder, Befehlspalette),
 gebaut mit SwiftUI/AppKit nach den Regeln aus `macos-golden-gate-design`.
 
-> Status: Gerüst. Der Code wurde auf Linux geschrieben und **noch nicht kompiliert**.
-> Bitte auf dem Mac bauen und Fehlermeldungen zurückgeben.
+## Download
+
+**[⬇ Neueste Version herunterladen](https://github.com/moestaverne77/nucleon/releases/latest)**
+(Datei `Nucleon-<Version>.dmg`; alle Versionen unter [Releases](https://github.com/moestaverne77/nucleon/releases))
+
+1. DMG öffnen und **Nucleon** in „Programme“ ziehen.
+2. Starten. Das Repository ist privat: zum Herunterladen auf github.com angemeldet sein.
+3. Läuft der erste Start nicht durch („nicht überprüft“), siehe [docs/RELEASE.md](docs/RELEASE.md), Abschnitt zur Freigabe.
+
+Requires macOS 14 or newer · Universal (Apple Silicon and Intel) · English and German.
+Download the latest `.dmg` from the Releases page, drag Nucleon to Applications, and start it.
+
+Eigene Builds und Veröffentlichen: [docs/RELEASE.md](docs/RELEASE.md). Testplan: [docs/TESTPLAN.md](docs/TESTPLAN.md).
+
+> Status: früh. Der Code entsteht ohne Mac-Compiler und wird laufend auf dem Mac getestet;
+> Fehler bitte als [Issue](https://github.com/moestaverne77/nucleon/issues/new) melden.
 
 ## Starten
 
