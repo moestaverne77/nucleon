@@ -69,7 +69,7 @@ enum HelpContent {
         # Bereiche und Tabs
 
         - **Teilen:** Darstellung → Bereiche. ⌥⌘← → ↑ ↓ teilt den Editor und verschiebt den aktiven Tab in den neuen Bereich. „Teilen und Kopieren“ lässt ihn in beiden liegen.
-        - **Zwischen Bereichen wechseln:** ⌥⌘] und ⌥⌘[.
+        - **Zwischen Bereichen wechseln:** ⌃⌥→ und ⌃⌥←.
         - **Tabs verschieben:** Ziehe einen Tab auf die Tab-Leiste eines anderen Bereichs, oder innerhalb der Leiste, um ihn umzusortieren.
         - **Viele Tabs:** Passen nicht alle in die Leiste, erscheint rechts ein Menü mit allen Tabs.
         - **Ein Dokument in zwei Bereichen:** Beide Ansichten teilen denselben Text, Änderungen erscheinen sofort in beiden.
@@ -79,7 +79,7 @@ enum HelpContent {
         # Panes and Tabs
 
         - **Splitting:** View → Panes. ⌥⌘← → ↑ ↓ splits the editor and moves the active tab into the new pane. “Split and Copy” leaves it in both.
-        - **Switching panes:** ⌥⌘] and ⌥⌘[.
+        - **Switching panes:** ⌃⌥→ and ⌃⌥←.
         - **Moving tabs:** Drag a tab onto the tab bar of another pane, or within the bar to reorder it.
         - **Many tabs:** If they do not all fit, a menu with all tabs appears on the right.
         - **One document in two panes:** Both views share the same text; changes show up in both at once.
@@ -160,7 +160,7 @@ enum HelpContent {
 
         **Faltung**
         - Klick auf die Randspalte neben den Zeilennummern faltet einen Block (nach Einrückung); „⋯“ zeigt die gefaltete Stelle.
-        - Darstellung → Faltung: ⌃⌘[ faltet, ⌃⌘] faltet auf, mit ⇧ alle. „Ebene 1 bis 4 falten“ faltet nach Tiefe.
+        - Darstellung → Faltung: ⌃⌥↑ faltet, ⌃⌥↓ faltet auf, mit ⇧ alle. „Ebene 1 bis 4 falten“ faltet nach Tiefe.
 
         **Snippets**
         - Kürzel tippen und Tab drücken, zum Beispiel „for“ oder „if“. Tab springt durch die Platzhalter, bis zum Ende.
@@ -173,7 +173,7 @@ enum HelpContent {
 
         **Folding**
         - Clicking the gutter next to the line numbers folds a block (by indentation); “⋯” marks the folded spot.
-        - View → Folding: ⌃⌘[ folds, ⌃⌘] unfolds, with ⇧ for all. “Fold Level 1 to 4” folds by depth.
+        - View → Folding: ⌃⌥↑ folds, ⌃⌥↓ unfolds, with ⇧ for all. “Fold Level 1 to 4” folds by depth.
 
         **Snippets**
         - Type a prefix and press Tab, for example “for” or “if”. Tab jumps through the placeholders to the end.
@@ -278,8 +278,8 @@ enum HelpContent {
 
         **Darstellung**
         - ⌥⌘I Inspektor · ⌃⇧M Markdown-Vorschau · ⌘+ ⌘− ⌘0 Schriftgröße
-        - ⌥⌘← → ↑ ↓ Bereich teilen · ⌥⌘] ⌥⌘[ Nächster/Vorheriger Bereich
-        - ⌃⌘[ Falten · ⌃⌘] Auffalten · mit ⇧ alle
+        - ⌥⌘← → ↑ ↓ Bereich teilen · ⌃⌥→ ⌃⌥← Nächster/Vorheriger Bereich
+        - ⌃⌥↑ Falten · ⌃⌥↓ Auffalten · mit ⇧ alle
         """, bodyEN: """
         # Keyboard Shortcuts
 
@@ -303,8 +303,8 @@ enum HelpContent {
 
         **View**
         - ⌥⌘I Inspector · ⌃⇧M Markdown Preview · ⌘+ ⌘− ⌘0 Font Size
-        - ⌥⌘← → ↑ ↓ Split Pane · ⌥⌘] ⌥⌘[ Next/Previous Pane
-        - ⌃⌘[ Fold · ⌃⌘] Unfold · with ⇧ for all
+        - ⌥⌘← → ↑ ↓ Split Pane · ⌃⌥→ ⌃⌥← Next/Previous Pane
+        - ⌃⌥↑ Fold · ⌃⌥↓ Unfold · with ⇧ for all
         """),
     ]
 }

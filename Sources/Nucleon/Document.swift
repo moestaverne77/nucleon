@@ -27,6 +27,11 @@ final class Document: Identifiable {
 
     let storage: NSTextStorage
 
+    /// Scrollposition und Auswahl je Bereich (Pane-ID), damit ein Tab-Wechsel, Teilen oder Verschieben
+    /// die Ansicht nicht auf Zeile 1 zurücksetzt.
+    struct ViewState { var scrollY: CGFloat; var selection: NSRange }
+    @ObservationIgnored var viewStates: [UUID: ViewState] = [:]
+
     var text: String { _ = revision; return storage.string }
     var name: String { url?.lastPathComponent ?? L("Unbenannt") }
 

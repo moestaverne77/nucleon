@@ -62,8 +62,10 @@ struct NucleonApp: App {
         WindowGroup("Nucleon", id: "main") {
             ContentView()
                 .frame(minWidth: 720, minHeight: 440)
+                // Dateien vom Dock-Symbol oder per „Öffnen mit“ kommen in einem vorhandenen Fenster an,
+                // statt ein neues leeres Fenster aufzumachen.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
-        .handlesExternalEvents(matching: ["*"])
         .defaultSize(width: 1100, height: 700)
         .commands { NucleonCommands() }
 
@@ -254,10 +256,10 @@ struct NucleonCommands: Commands {
                 }
                 Divider()
                 Button(L("Nächster Bereich")) { run { $0.focusPane(offset: 1) } }
-                    .keyboardShortcut("]", modifiers: [.command, .option])
+                    .keyboardShortcut(.rightArrow, modifiers: [.control, .option])
                     .disabled(!(workspace?.hasMultiplePanes ?? false))
                 Button(L("Vorheriger Bereich")) { run { $0.focusPane(offset: -1) } }
-                    .keyboardShortcut("[", modifiers: [.command, .option])
+                    .keyboardShortcut(.leftArrow, modifiers: [.control, .option])
                     .disabled(!(workspace?.hasMultiplePanes ?? false))
                 Divider()
                 Button(L("Bereich schließen")) { run { $0.closePane() } }
@@ -265,13 +267,13 @@ struct NucleonCommands: Commands {
             }
             Menu(L("Faltung")) {
                 Button(L("Falten")) { EditorActions.folding { $0.foldAtCaret() } }
-                    .keyboardShortcut("[", modifiers: [.control, .command])
+                    .keyboardShortcut(.upArrow, modifiers: [.control, .option])
                 Button(L("Auffalten")) { EditorActions.folding { $0.unfoldAtCaret() } }
-                    .keyboardShortcut("]", modifiers: [.control, .command])
+                    .keyboardShortcut(.downArrow, modifiers: [.control, .option])
                 Button(L("Alle falten")) { EditorActions.folding { $0.foldAll() } }
-                    .keyboardShortcut("[", modifiers: [.control, .command, .shift])
+                    .keyboardShortcut(.upArrow, modifiers: [.control, .option, .shift])
                 Button(L("Alle auffalten")) { EditorActions.folding { $0.unfoldAll() } }
-                    .keyboardShortcut("]", modifiers: [.control, .command, .shift])
+                    .keyboardShortcut(.downArrow, modifiers: [.control, .option, .shift])
                 Divider()
                 ForEach(1...4, id: \.self) { level in
                     Button(L("Ebene %d falten", level)) { EditorActions.folding { $0.fold(level: level) } }

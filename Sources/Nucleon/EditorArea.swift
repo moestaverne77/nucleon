@@ -78,9 +78,8 @@ struct PaneView: View {
             }
         }
         // Ein hierher gezogener Tab wandert in diesen Bereich.
-        .dropDestination(for: String.self) { items, _ in
-            guard let payload = items.first else { return false }
-            return workspace.moveTab(payload, to: pane)
+        .dropDestination(for: URL.self) { urls, _ in
+            workspace.handleDrop(urls, on: pane)
         }
     }
 }
@@ -109,28 +108,31 @@ private struct TabStrip: View {
     var body: some View {
         // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste,
         // der Tab-Hintergrund ragte dadurch über die Trennlinie. Was nicht passt, steht im Überlauf-Menü.
-        HStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(pane.documents) { doc in
-                    TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
+        // Die Tabs liegen als Overlay auf einer Fläche mit fester Höhe und beliebiger Breite: ihre Gesamtbreite
+        // darf nie die Mindestbreite des Bereichs bestimmen, sonst quetscht eine lange Tab-Leiste die Seitenleiste zusammen.
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+            .overlay(alignment: .leading) {
+                HStack(spacing: 0) {
+                    ForEach(pane.documents) { doc in
+                        TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
+                    }
                 }
+                .fixedSize(horizontal: true, vertical: false)
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: WidthKey.self, value: proxy.size.width)
+                })
+                .onPreferenceChange(WidthKey.self) { contentWidth = $0 }
+                // Der Tab beginnt genau an der Trennlinie der Zeilennummern-Spalte; sein Name steht dann am Textanfang
+                // (Spaltenbreite + 8 pt Textrand = Tab-Einzug von 8 pt).
+                .padding(.leading, leading)
             }
-            .fixedSize(horizontal: true, vertical: false)
+            .clipped()
             .background(GeometryReader { proxy in
-                Color.clear.preference(key: WidthKey.self, value: proxy.size.width)
+                Color.clear.onAppear { availableWidth = proxy.size.width }
+                    .onChange(of: proxy.size.width) { _, width in availableWidth = width }
             })
-            .onPreferenceChange(WidthKey.self) { contentWidth = $0 }
-            Spacer(minLength: 0)
-        }
-        // Der Tab beginnt genau an der Trennlinie der Zeilennummern-Spalte; sein Name steht dann am Textanfang
-        // (Spaltenbreite + 8 pt Textrand = Tab-Einzug von 8 pt).
-        .padding(.leading, leading)
-        .frame(height: 30)
-        .clipped()
-        .background(GeometryReader { proxy in
-            Color.clear.onAppear { availableWidth = proxy.size.width }
-                .onChange(of: proxy.size.width) { _, width in availableWidth = width }
-        })
         .overlay(alignment: .trailing) {
             if overflows {
                 Menu {
@@ -203,10 +205,9 @@ private struct TabItem: View {
         .onHover { hovering = $0 }
         .draggable(Workspace.tabPayload(document: doc, pane: pane))
         // Auf einen Tab gezogen: davor einfügen (innerhalb der Leiste = umsortieren).
-        .dropDestination(for: String.self) { items, _ in
-            guard let payload = items.first,
-                  let position = pane.documents.firstIndex(where: { $0.id == doc.id }) else { return false }
-            return workspace.moveTab(payload, to: pane, at: position)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let position = pane.documents.firstIndex(where: { $0.id == doc.id }) else { return false }
+            return workspace.handleDrop(urls, on: pane, at: position)
         }
     }
 }

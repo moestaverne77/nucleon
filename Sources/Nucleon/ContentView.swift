@@ -32,8 +32,11 @@ struct ContentView: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            workspace.openItems(urls)
+            workspace.openItems(urls.filter(\.isFileURL))
             return !urls.isEmpty
+        }
+        .onOpenURL { url in
+            if url.isFileURL { workspace.openItems([url]) }
         }
         .sheet(item: $ws.palette) { mode in
             if mode == .projectSearch {

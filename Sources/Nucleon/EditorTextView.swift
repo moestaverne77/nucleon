@@ -70,7 +70,8 @@ struct EditorTextView: NSViewRepresentable {
         scroll.hasVerticalRuler = true
         scroll.rulersVisible = showLineNumbers
 
-        context.coordinator.attach(textView: tv, layoutManager: layout)
+        context.coordinator.attach(textView: tv, layoutManager: layout, scroll: scroll)
+        context.coordinator.restoreViewState()
         return scroll
     }
 
@@ -179,9 +180,18 @@ struct EditorTextView: NSViewRepresentable {
             }
         }
 
-        func attach(textView: NSTextView, layoutManager: NSLayoutManager) {
+        private weak var scrollView: NSScrollView?
+        private var restoring = false
+        private var boundsObserver: NSObjectProtocol?
+
+        func attach(textView: NSTextView, layoutManager: NSLayoutManager, scroll: NSScrollView) {
             self.textView = textView
             self.layoutManager = layoutManager
+            self.scrollView = scroll
+            scroll.contentView.postsBoundsChangedNotifications = true
+            boundsObserver = NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: .main
+            ) { [weak self] _ in self?.saveViewState() }
             highlight()
             // Änderungen am gemeinsamen Textspeicher (auch aus einer anderen Ansicht) markieren und neu einfärben.
             observer = NotificationCenter.default.addObserver(
@@ -199,7 +209,39 @@ struct EditorTextView: NSViewRepresentable {
             }
         }
 
+        /// Merkt sich Scrollposition und Auswahl dieser Ansicht (nicht, solange die alte Position noch einspielt).
+        func saveViewState() {
+            guard !restoring, let tv = textView, let scroll = scrollView else { return }
+            document.viewStates[pane.id] = Document.ViewState(scrollY: scroll.contentView.bounds.origin.y,
+                                                             selection: tv.selectedRange())
+        }
+
+        /// Stellt Scrollposition und Auswahl wieder her. Das Layout steht erst nach dem ersten Durchlauf,
+        /// deshalb zweimal (sofort danach und kurz darauf).
+        func restoreViewState() {
+            guard let saved = document.viewStates[pane.id] else { return }
+            restoring = true
+            func apply() {
+                guard let tv = self.textView, let scroll = self.scrollView else { return }
+                let length = (tv.string as NSString).length
+                let loc = min(saved.selection.location, length)
+                tv.setSelectedRange(NSRange(location: loc, length: min(saved.selection.length, length - loc)))
+                tv.layoutManager?.ensureLayout(for: tv.textContainer!)
+                let maxY = max(0, tv.frame.height - scroll.contentView.bounds.height)
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: min(saved.scrollY, maxY)))
+                scroll.reflectScrolledClipView(scroll.contentView)
+            }
+            DispatchQueue.main.async { apply() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                apply()
+                self?.restoring = false
+            }
+        }
+
         func detach() {
+            saveViewState()
+            if let boundsObserver { NotificationCenter.default.removeObserver(boundsObserver) }
+            boundsObserver = nil
             pending?.cancel()
             if let observer { NotificationCenter.default.removeObserver(observer) }
             observer = nil
@@ -224,6 +266,7 @@ struct EditorTextView: NSViewRepresentable {
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
             pane.cursor = document.cursorInfo(in: tv)
+            saveViewState()
             updateBracketMatch(in: tv)
         }
 

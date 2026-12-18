@@ -289,6 +289,7 @@ final class Workspace {
         if let doc = source.active {
             fresh.documents = [doc]
             fresh.activeID = doc.id
+            doc.viewStates[fresh.id] = doc.viewStates[source.id]     // gleiche Stelle in beiden Ansichten
             if move, let index = source.documents.firstIndex(where: { $0.id == doc.id }), source.documents.count > 1 {
                 source.documents.remove(at: index)
                 source.activeID = source.documents.indices.contains(index)
@@ -304,8 +305,26 @@ final class Workspace {
     }
 
     /// Text, der beim Ziehen eines Tabs transportiert wird.
-    static func tabPayload(document: Document, pane: Pane) -> String {
-        "nucleon-tab:\(document.id.uuidString):\(pane.id.uuidString)"
+    /// Tabs werden als URL (`nucleon-tab:<Dokument>:<Bereich>`) gezogen. Dateien aus dem Finder sind ebenfalls URLs,
+    /// so genügt ein einziges Ablageziel je Ansicht – ein reines Text-Ziel würde Finder-Drops abfangen und ablehnen.
+    static func tabPayload(document: Document, pane: Pane) -> URL {
+        URL(string: "nucleon-tab:\(document.id.uuidString):\(pane.id.uuidString)") ?? URL(fileURLWithPath: "/")
+    }
+
+    /// Verarbeitet Ablagen auf einem Bereich oder Tab: gezogene Tabs wandern, Dateien und Ordner aus dem Finder öffnen sich dort.
+    @discardableResult
+    func handleDrop(_ urls: [URL], on pane: Pane, at position: Int? = nil) -> Bool {
+        var handled = false
+        for url in urls {
+            if url.scheme == "nucleon-tab" {
+                if moveTab(url.absoluteString, to: pane, at: position) { handled = true }
+            } else if url.isFileURL {
+                focusedPaneID = pane.id
+                openItems([url])
+                handled = true
+            }
+        }
+        return handled
     }
 
     /// Verschiebt einen gezogenen Tab in den Bereich `target`. Das Dokument bleibt offen, nichts wird geschlossen.
@@ -338,6 +357,7 @@ final class Workspace {
             }
         }
         target.activeID = doc.id
+        if doc.viewStates[target.id] == nil { doc.viewStates[target.id] = doc.viewStates[source.id] }
 
         source.documents.remove(at: index)
         if source.activeID == doc.id {
@@ -523,9 +543,9 @@ extension Workspace {
         } catch { errorMessage = L("Anlegen fehlgeschlagen: %@", error.localizedDescription) }
     }
 
-    func promptRename(_ url: URL) {
-        guard let name = Workspace.promptText(title: L("Umbenennen"), defaultValue: url.lastPathComponent, confirm: L("Umbenennen")),
-              name != url.lastPathComponent, validName(name) else { return }
+    /// Benennt eine Datei oder einen Ordner um (Name kommt aus dem Eingabefeld in der Seitenleiste).
+    func rename(_ url: URL, to name: String) {
+        guard name != url.lastPathComponent, validName(name) else { return }
         let target = url.deletingLastPathComponent().appendingPathComponent(name)
         guard !FileManager.default.fileExists(atPath: target.path) else { errorMessage = L("„%@“ gibt es schon.", name); return }
         do {

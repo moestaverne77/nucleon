@@ -4,6 +4,10 @@ import SwiftUI
 struct SidebarView: View {
     @Environment(Workspace.self) private var workspace
     @State private var selection: URL?
+    /// Datei oder Ordner, dessen Name gerade direkt in der Zeile bearbeitet wird (wie im Finder).
+    @State private var renaming: URL?
+    @State private var draft = ""
+    @FocusState private var renameFocused: Bool
 
     var body: some View {
         Group {
@@ -20,7 +24,28 @@ struct SidebarView: View {
                 }
             } else {
                 List(workspace.tree, children: \.children, selection: $selection) { node in
-                    Label(node.name, systemImage: node.isDirectory ? "folder" : "doc.text")
+                    if renaming == node.url {
+                        HStack(spacing: 6) {
+                            Image(systemName: node.isDirectory ? "folder" : "doc.text")
+                            TextField("", text: $draft)
+                                .textFieldStyle(.plain)
+                                .focused($renameFocused)
+                                .onSubmit { commitRename() }
+                                .onExitCommand { renaming = nil }
+                                .onChange(of: renameFocused) { _, focused in
+                                    if !focused { commitRename() }
+                                }
+                                .accessibilityLabel(L("Umbenennen"))
+                        }
+                    } else {
+                        Label(node.name, systemImage: node.isDirectory ? "folder" : "doc.text")
+                    }
+                }
+                // Return benennt die ausgewählte Zeile um, wie im Finder.
+                .onKeyPress(.return) {
+                    guard renaming == nil, let url = selection else { return .ignored }
+                    beginRename(url)
+                    return .handled
                 }
                 .listStyle(.sidebar)
                 .contextMenu(forSelectionType: URL.self) { urls in
@@ -32,10 +57,12 @@ struct SidebarView: View {
                         Divider()
                         Button(L("Im Finder zeigen")) { NSWorkspace.shared.activateFileViewerSelecting([root]) }
                     }
-                }
-                .onChange(of: selection) { _, url in
-                    guard let url, let node = find(url, in: workspace.tree), !node.isDirectory else { return }
-                    workspace.open(url)
+                } primaryAction: { urls in
+                    // Öffnen nur per Doppelklick, nie per einfachem Klick.
+                    for url in urls {
+                        guard let node = find(url, in: workspace.tree), !node.isDirectory else { continue }
+                        workspace.open(url)
+                    }
                 }
             }
         }
@@ -48,7 +75,7 @@ struct SidebarView: View {
         Button(L("Neue Datei …")) { workspace.promptNewFile(in: parent) }
         Button(L("Neuer Ordner …")) { workspace.promptNewFolder(in: parent) }
         Divider()
-        Button(L("Umbenennen …")) { workspace.promptRename(url) }
+        Button(L("Umbenennen")) { beginRename(url) }
         Button(L("Duplizieren")) { workspace.duplicate(url) }
         Divider()
         Button(L("Im Finder zeigen")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
@@ -58,6 +85,27 @@ struct SidebarView: View {
         }
         Divider()
         Button(L("In den Papierkorb legen"), role: .destructive) { workspace.trash(url) }
+    }
+
+    private func beginRename(_ url: URL) {
+        draft = url.lastPathComponent
+        renaming = url
+        DispatchQueue.main.async {
+            renameFocused = true
+            // Wie im Finder: nur der Name ohne Endung ist markiert.
+            DispatchQueue.main.async {
+                guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+                let stem = (url.lastPathComponent as NSString).deletingPathExtension.count
+                editor.setSelectedRange(NSRange(location: 0, length: url.hasDirectoryPath || stem == 0 ? (url.lastPathComponent as NSString).length : stem))
+            }
+        }
+    }
+
+    private func commitRename() {
+        guard let url = renaming else { return }
+        renaming = nil
+        let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { workspace.rename(url, to: name) }
     }
 
     private func find(_ url: URL, in nodes: [FileNode]) -> FileNode? {

@@ -111,7 +111,11 @@ final class LineNumberRuler: NSRulerView {
             let y = convert(NSPoint(x: 0, y: fragment.minY + origin.y), from: tv).y
             let label = "\(line)" as NSString
             let size = label.size(withAttributes: attributes)
-            label.draw(at: NSPoint(x: bounds.maxX - 8 - size.width, y: y + (fragment.height - size.height) / 2),
+            // Auf der Grundlinie des Textes ausrichten: der Zeilenabstand liegt unter der Zeile,
+            // mittig zentrieren würde die Nummer gegenüber dem Text nach unten versetzen.
+            let labelFont = attributes[.font] as? NSFont ?? NSFont.systemFont(ofSize: fontSize)
+            let textAscender = tv.font?.ascender ?? labelFont.ascender
+            label.draw(at: NSPoint(x: bounds.maxX - 8 - size.width, y: y + textAscender - labelFont.ascender),
                        withAttributes: attributes)
             // Falt-Pfeil: ▸ bei gefalteten, ▾ bei faltbaren Kopfzeilen.
             if foldable.contains(line) {

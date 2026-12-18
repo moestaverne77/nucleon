@@ -29,7 +29,7 @@ Vor dem Start unter Einstellungen → Allgemein „Auf Standardwerte zurücksetz
 - [ ] **A4** ⌘P, „main“ tippen, Enter. *Erwartet:* `src/main.swift` öffnet sich.
 - [ ] **A5** ⌘N. *Erwartet:* neuer Tab „Unbenannt“ (englisch: „Untitled“).
 - [ ] **A6** Datei aus dem Finder auf das Fenster ziehen. *Erwartet:* sie öffnet sich als Tab.
-- [ ] **A7** Rechtsklick im Dateibaum auf `aaa.txt`: Umbenennen, Duplizieren, Im Finder zeigen, Pfad kopieren. *Erwartet:* alle vier funktionieren; Duplikat heißt „aaa Kopie.txt“.
+- [ ] **A7** Rechtsklick im Dateibaum auf `aaa.txt`: Umbenennen (Name wird direkt in der Zeile bearbeitet; auch mit Return bei markierter Datei), Duplizieren, Im Finder zeigen, Pfad kopieren. *Erwartet:* alle vier funktionieren; Duplikat heißt „aaa Kopie.txt“.
 - [ ] **A8** Rechtsklick → In den Papierkorb legen (nur das Duplikat). *Erwartet:* es verschwindet aus dem Baum.
 - [ ] **A9** `code/zu-gross.bin` öffnen. *Erwartet:* Fehlermeldung „größer als 200 MB“, kein Absturz.
 - [ ] **A10** ⇧⌘N. *Erwartet:* zweites Fenster mit eigenem leerem Projekt. Zum Schluss beide Fenster schließen (Test C6 beachten).
@@ -66,7 +66,7 @@ Vor dem Start unter Einstellungen → Allgemein „Auf Standardwerte zurücksetz
 
 - [ ] **D1** Zwei Dateien öffnen, ⌥⌘→. *Erwartet:* Editor teilt sich, aktiver Tab wandert nach rechts, links bleibt der andere.
 - [ ] **D2** Bei nur einem Tab ⌥⌘↓. *Erwartet:* Kopie derselben Datei unten; Tippen im einen Bereich erscheint sofort im anderen.
-- [ ] **D3** ⌥⌘] / ⌥⌘[. *Erwartet:* Fokus wechselt zwischen den Bereichen.
+- [ ] **D3** ⌃⌥→ / ⌃⌥←. *Erwartet:* Fokus wechselt zwischen den Bereichen.
 - [ ] **D4** Tab auf die Tab-Leiste des anderen Bereichs ziehen. *Erwartet:* er wandert hinüber.
 - [ ] **D5** Tabs innerhalb einer Leiste umsortieren. *Erwartet:* Reihenfolge ändert sich.
 - [ ] **D6** 15 Dateien öffnen (⌘P). *Erwartet:* Tab-Leiste läuft nicht über; rechts ein Menü mit allen Tabs.
@@ -98,8 +98,8 @@ Vor dem Start unter Einstellungen → Allgemein „Auf Standardwerte zurücksetz
 - [ ] **F1** Maus über die Randspalte einer Zeile mit Block darunter (z. B. `struct Person` ). *Erwartet:* ▾ erscheint.
 - [ ] **F2** Klick auf ▾. *Erwartet:* Block verschwindet, Zeile endet mit „⋯“, in der Randspalte steht ▸; Zeilennummern springen.
 - [ ] **F3** Klick auf ▸. *Erwartet:* Block erscheint wieder.
-- [ ] **F4** Cursor in den Block, ⌃⌘[. *Erwartet:* innerster Block faltet; ⌃⌘] faltet auf.
-- [ ] **F5** ⌃⌘⇧[ (alle falten), ⌃⌘⇧] (alle auffalten).
+- [ ] **F4** Cursor in den Block, ⌃⌥↑. *Erwartet:* innerster Block faltet; ⌃⌥↓ faltet auf.
+- [ ] **F5** ⌃⌥⇧↑ (alle falten), ⌃⌥⇧↓ (alle auffalten).
 - [ ] **F6** Darstellung → Faltung → „Ebene 2 falten“. *Erwartet:* nur Blöcke der zweiten Tiefe falten.
 - [ ] **F7** Gefalteten Block, dann *davor* Text tippen. *Erwartet:* Faltung bleibt an der richtigen Stelle.
 - [ ] **F8** Mitten in einen gefalteten Block hinein arbeiten (Suche, die dort trifft). *Erwartet:* kein Absturz; Faltung wird aufgehoben oder Cursor steht in der Kopfzeile.

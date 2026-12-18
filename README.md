@@ -59,7 +59,7 @@ Das Projekt wird nicht eingecheckt; Änderungen an Einstellungen gehören in `pr
 | ⌃⇧↑ / ⌃⇧↓ | Cursor in Zeile darüber / darunter hinzufügen |
 | ⇧⌘L | Auswahl in Zeilen teilen |
 | ⌥⌘←↑↓→ | Bereich teilen (Dokument wird kopiert) |
-| ⌥⌘[ / ⌥⌘] | Vorheriger / nächster Bereich |
+| ⌃⌥← / ⌃⌥→ | Vorheriger / nächster Bereich |
 | ⇧⌘N | Neues Fenster |
 | ⌘+ / ⌘- / ⌘0 | Schriftgröße |
 | ⌥⌘I | Inspektor ein-/ausblenden |
@@ -154,7 +154,7 @@ ignorierte Namen und Ordner-zuerst im Dateibaum, Standard-Kodierung, Positionsan
 
 ## Faltung, Snippets, Farbschemata
 
-- **Faltung** nach Einrückung: Klick auf die Randspalte, Menü Darstellung → Faltung (⌃⌘[ falten, ⌃⌘] auffalten, mit ⇧ alle).
+- **Faltung** nach Einrückung: Klick auf die Randspalte, Menü Darstellung → Faltung (⌃⌥↑ falten, ⌃⌥↓ auffalten, mit ⇧ alle).
 - **Snippets**: Kürzel + Tab, Platzhalter `$1`, `${1:Vorgabe}`, `$0`, Spiegel-Platzhalter. Enthalten sind Atoms Snippets für
   JavaScript, Python, Go, Ruby, Shell, CSS, C/C++ (`SnippetData.swift`) plus Swift. Eigene in `~/.nucleon/snippets.json`
   (Bearbeiten → Eigene Snippets bearbeiten …).
