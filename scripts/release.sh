@@ -2,6 +2,7 @@
 # Baut Nucleon, signiert mit „Developer ID Application“, notarisiert und legt ein GitHub-Release an.
 #
 #   scripts/release.sh 0.2.0 "Kurzbeschreibung"
+#   scripts/release.sh --dry-run 0.2.0      Probelauf: baut, signiert, notarisiert und packt, aber kein Commit, Tag, Push, Release
 #
 # Einmalig pro Mac (siehe docs/RELEASE.md): Developer-ID-Zertifikat im Schlüsselbund, Notar-Profil
 #   xcrun notarytool store-credentials regal-notary --apple-id DEINE@APPLE-ID --team-id 64L64HAPWZ
@@ -9,24 +10,38 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${1:-}"
-NOTES="${2:-Nucleon $VERSION}"
+DRY_RUN=0
+ARGS=()
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run|-n) DRY_RUN=1 ;;
+    *) ARGS+=("$arg") ;;
+  esac
+done
+VERSION="${ARGS[0]:-}"
+NOTES="${ARGS[1]:-Nucleon $VERSION}"
 TEAM_ID="${TEAM_ID:-64L64HAPWZ}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-regal-notary}"    # gehört zum Konto, nicht zur App
 SCHEME="Nucleon"
 APP="Nucleon"
 
-[ -n "$VERSION" ] || { echo "Aufruf: scripts/release.sh <Version> [\"Notizen\"]"; exit 1; }
+[ -n "$VERSION" ] || { echo "Aufruf: scripts/release.sh [--dry-run] <Version> [\"Notizen\"]"; exit 1; }
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version im Format 1.2.3 angeben."; exit 1; }
 TAG="v$VERSION"
 
 echo "▸ Voraussetzungen prüfen"
-for tool in gh xcodegen xcodebuild codesign; do
+TOOLS=(xcodegen xcodebuild codesign)
+[ "$DRY_RUN" = 1 ] || TOOLS+=(gh)
+for tool in "${TOOLS[@]}"; do
   command -v "$tool" >/dev/null || { echo "Fehlt: $tool"; exit 1; }
 done
 [ -z "$(git status --porcelain)" ] || { echo "Ungesicherte Änderungen: erst committen."; git status --short; exit 1; }
-git rev-parse "$TAG" >/dev/null 2>&1 && { echo "Tag $TAG gibt es schon: höhere Version nehmen."; exit 1; }
-gh release view "$TAG" >/dev/null 2>&1 && { echo "Release $TAG gibt es schon: höhere Version nehmen."; exit 1; }
+if [ "$DRY_RUN" = 0 ]; then
+  git rev-parse "$TAG" >/dev/null 2>&1 && { echo "Tag $TAG gibt es schon: höhere Version nehmen."; exit 1; }
+  gh release view "$TAG" >/dev/null 2>&1 && { echo "Release $TAG gibt es schon: höhere Version nehmen."; exit 1; }
+else
+  echo "  PROBELAUF: es wird nichts committet, getaggt, gepusht oder veröffentlicht."
+fi
 
 IDENTITY="$(security find-identity -v -p codesigning | grep 'Developer ID Application' | grep "($TEAM_ID)" | head -1 | sed -E 's/.*"(.*)".*/\1/')"
 [ -n "$IDENTITY" ] || { echo "Kein „Developer ID Application“-Zertifikat für Team $TEAM_ID im Schlüsselbund."; exit 1; }
@@ -73,6 +88,12 @@ hdiutil create -volname "$APP" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev
 rm -rf "$STAGE"
 codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 (cd dist && shasum -a 256 "$APP-$VERSION.zip" "$APP-$VERSION.dmg" > SHA256SUMS.txt)
+
+if [ "$DRY_RUN" = 1 ]; then
+  git checkout project.yml          # Versionsnummern zurücksetzen
+  echo "✓ Probelauf fertig. Ergebnis liegt in dist/ (ZIP, DMG, Prüfsummen); nichts wurde veröffentlicht."
+  exit 0
+fi
 
 echo "▸ Version committen, pushen, Release anlegen"
 git add project.yml

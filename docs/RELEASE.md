@@ -23,6 +23,9 @@ xcrun notarytool store-credentials regal-notary --apple-id DEINE@APPLE-ID --team
 scripts/release.sh 0.2.0 "Kurzbeschreibung"
 ```
 
+**Probelauf zuerst:** `scripts/release.sh --dry-run 0.2.0` macht alles bis zum fertigen ZIP/DMG in `dist/`
+(inklusive Notarisierung), ändert aber nichts im Repository und veröffentlicht nichts. Das Release danach ohne `--dry-run`.
+
 Das Skript prüft Werkzeuge, saubere Working Copy und dass die Version frei ist, erhöht die Build-Nummer, setzt
 `MARKETING_VERSION`, baut universell (arm64 + x86_64), signiert mit Developer ID (Hardened Runtime, Zeitstempel),
 notarisiert und heftet das Ticket an, prüft Gatekeeper, erstellt `Nucleon-<Version>.zip` und `.dmg` samt Prüfsummen,
