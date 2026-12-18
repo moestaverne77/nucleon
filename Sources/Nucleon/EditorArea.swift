@@ -248,6 +248,19 @@ private struct StatusBar: View {
         L(SyntaxHighlighter.languageName(forExtension: document.syntaxExtension))
     }
 
+    /// Größe des aktuellen Textes in der gewählten Kodierung (bei sehr großen Dateien geschätzt).
+    private var sizeText: String {
+        let storage = document.storage
+        let bytes: Int
+        if storage.length > 2_000_000 {
+            bytes = storage.length            // grobe Schätzung ohne den ganzen Text umzuwandeln
+        } else {
+            _ = document.revision
+            bytes = storage.string.data(using: document.encoding, allowLossyConversion: true)?.count ?? storage.length
+        }
+        return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+
     private var position: String {
         let c = pane.cursor
         var text = Prefs.formatPosition(line: c.line, column: c.column)
@@ -265,6 +278,9 @@ private struct StatusBar: View {
             .buttonStyle(.plain)
             .help(L("Gehe zu Zeile (⌃G)"))
             Spacer()
+            Text(sizeText)
+                .monospacedDigit()
+                .help(L("Dateigröße"))
             Button {
                 workspace.focusedPaneID = pane.id
                 workspace.palette = .symbols

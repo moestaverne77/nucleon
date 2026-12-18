@@ -146,7 +146,7 @@ private let englishStrings: [String: String] = [
     "Zeilen nur aus Leerzeichen nicht anfassen": "Leave whitespace-only lines alone",
     "Faltung": "Folding", "Falten": "Fold", "Auffalten": "Unfold", "Alle falten": "Fold All", "Alle auffalten": "Unfold All", "Ebene %d falten": "Fold Level %d",
     "Eigene Snippets bearbeiten …": "Edit Your Snippets…", "Theme-Ordner im Finder zeigen": "Show Themes Folder in Finder",
-    "Nucleon Hilfe": "Nucleon Help",
+    "Nucleon Hilfe": "Nucleon Help", "Dateigröße": "File size",
     // BBEdit-Funktionen
     "Mit gesicherter Fassung vergleichen": "Compare with Saved Version", "Mit Datei vergleichen …": "Compare with File…",
     "Datei zum Vergleichen wählen": "Choose a file to compare", "%@: gesicherte Fassung und aktueller Text": "%@: saved version and current text",
