@@ -67,6 +67,11 @@ struct NucleonApp: App {
         .defaultSize(width: 1100, height: 700)
         .commands { NucleonCommands() }
 
+        Window(L("Nucleon Hilfe"), id: "help") {
+            HelpView()
+        }
+        .defaultSize(width: 900, height: 620)
+
         Settings {
             SettingsView()
         }
@@ -353,6 +358,9 @@ struct NucleonCommands: Commands {
 
         // MARK: Hilfe
         CommandGroup(replacing: .help) {
+            Button(L("Nucleon Hilfe")) { openWindow(id: "help") }
+                .keyboardShortcut("?", modifiers: .command)
+            Divider()
             Button(L("Nucleon auf GitHub")) { open("https://github.com/moestaverne77/nucleon") }
             Button(L("Problem melden …")) { open("https://github.com/moestaverne77/nucleon/issues/new") }
         }

@@ -118,11 +118,12 @@ Grammatik. Alle anderen Sprachen nutzen weiter die Regex-Färbung.
 - Weitere Sprachen (C#, C++, Ruby, PHP, Markdown) fehlen noch, weil ihre Parser sehr groß sind.
 - Nach dem Update: `git pull`, dann `scripts/make_xcodeproj.sh` (neue Pakete und Dateien).
 
-## Sprache
+## Sprache und Hilfe
 
 Deutsch und Englisch. Vorauswahl ist die Systemsprache, umstellbar unter Einstellungen → Allgemein → Sprache.
 Die Texte im Code sind die deutschen Schlüssel, die englischen stehen in `Sources/Nucleon/Localizer.swift`.
 Systemmenüs (Bearbeiten, Fenster …) wechseln erst nach einem Neustart.
+Die Hilfe (⌘?, Menü Hilfe → Nucleon Hilfe) steht in beiden Sprachen in `HelpContent.swift`.
 
 ## Atoms Einstellungen
 
