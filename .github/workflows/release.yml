@@ -1,0 +1,143 @@
+name: App bauen und veröffentlichen
+
+# Baut Nucleon als universelle Mac-App (Apple Silicon + Intel), signiert sie und legt DMG und ZIP bereit.
+#  - Tag `v*` pushen          → Build + GitHub Release
+#  - „Run workflow“ (manuell) → Build als Artefakt, optional als Release
+#
+# Mit Apple-Developer-Zugangsdaten (siehe docs/RELEASE.md) wird mit „Developer ID“ signiert und notarisiert.
+# Ohne sie wird ad hoc signiert: die App läuft, macOS fragt aber beim ersten Start nach (docs/RELEASE.md).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer, z. B. 0.2.0 (ohne v)"
+        required: true
+        default: "0.1.0"
+      publish:
+        description: "Als GitHub Release veröffentlichen"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+      NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+      NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version bestimmen
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${{ inputs.version }}"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Version: $VERSION"
+
+      - name: Werkzeuge
+        run: |
+          xcodebuild -version
+          swift --version
+          brew install xcodegen
+
+      - name: Xcode-Projekt erzeugen
+        run: xcodegen generate
+
+      - name: App bauen (arm64 + x86_64)
+        run: |
+          xcodebuild \
+            -project Nucleon.xcodeproj -scheme Nucleon -configuration Release \
+            -derivedDataPath build \
+            -destination 'generic/platform=macOS' \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p dist
+          cp -R build/Build/Products/Release/Nucleon.app dist/Nucleon.app
+          lipo -archs dist/Nucleon.app/Contents/MacOS/Nucleon
+
+      - name: Signieren (Developer ID oder ad hoc)
+        run: |
+          if [ -n "$MACOS_CERTIFICATE" ]; then
+            KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+            KEYCHAIN_PASSWORD="$(uuidgen)"
+            security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN"
+            security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+            IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep 'Developer ID Application' | head -1 | sed -E 's/.*"(.*)".*/\1/')"
+            if [ -z "$IDENTITY" ]; then echo "Kein „Developer ID Application“-Zertifikat im p12 gefunden."; exit 1; fi
+            echo "Signiere mit: $IDENTITY"
+            codesign --force --options runtime --timestamp --sign "$IDENTITY" dist/Nucleon.app
+            echo "SIGNED=developer-id" >> "$GITHUB_ENV"
+            echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          else
+            echo "Kein Zertifikat hinterlegt: ad-hoc-Signatur."
+            codesign --force --deep --sign - dist/Nucleon.app
+            echo "SIGNED=adhoc" >> "$GITHUB_ENV"
+          fi
+          codesign --verify --deep --strict --verbose=2 dist/Nucleon.app
+
+      - name: Notarisieren
+        if: env.SIGNED == 'developer-id'
+        run: |
+          if [ -z "$NOTARY_APPLE_ID" ] || [ -z "$NOTARY_PASSWORD" ] || [ -z "$NOTARY_TEAM_ID" ]; then
+            echo "Notar-Zugangsdaten fehlen; übersprungen (die App ist signiert, aber nicht notarisiert)."
+            exit 0
+          fi
+          ditto -c -k --keepParent dist/Nucleon.app "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+            --apple-id "$NOTARY_APPLE_ID" --password "$NOTARY_PASSWORD" --team-id "$NOTARY_TEAM_ID" --wait
+          xcrun stapler staple dist/Nucleon.app
+          xcrun stapler validate dist/Nucleon.app
+          echo "NOTARIZED=1" >> "$GITHUB_ENV"
+
+      - name: DMG und ZIP erstellen
+        run: |
+          mkdir -p release
+          NAME="Nucleon-$VERSION"
+          ditto -c -k --keepParent dist/Nucleon.app "release/$NAME.zip"
+          STAGE="$RUNNER_TEMP/dmg"
+          rm -rf "$STAGE"; mkdir -p "$STAGE"
+          cp -R dist/Nucleon.app "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "Nucleon" -srcfolder "$STAGE" -ov -format UDZO "release/$NAME.dmg"
+          if [ "${SIGNED:-}" = "developer-id" ]; then
+            codesign --force --timestamp --sign "$SIGN_IDENTITY" "release/$NAME.dmg"
+          fi
+          shasum -a 256 release/* > release/SHA256SUMS.txt
+          ls -la release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nucleon-${{ env.VERSION }}
+          path: release/*
+          retention-days: 30
+
+      - name: GitHub Release anlegen
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VERSION"
+          NOTE="Signatur: $SIGNED. "
+          if [ "${NOTARIZED:-}" = "1" ]; then NOTE+="Notarisiert."; else NOTE+="Nicht notarisiert – beim ersten Start siehe docs/RELEASE.md."; fi
+          gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "Nucleon $VERSION" --notes "$NOTE" --prerelease \
+            || gh release upload "$TAG" release/* --clobber

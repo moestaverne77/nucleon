@@ -107,6 +107,11 @@ Das Xcode-Projekt nutzt den fertigen Asset-Katalog `Assets/Assets.xcassets`. Neu
 - Pakete/Themes aus Atom laufen nicht; ein neues Erweiterungsmodell wäre eine eigene Entscheidung
 - Prüfen in Hell/Dunkel, inaktivem Fenster, Reduce Transparency, VoiceOver
 
+## Download und Veröffentlichen
+
+Fertige Builds (DMG/ZIP, universell) baut GitHub Actions; Anleitung, Signieren und Notarisieren: `docs/RELEASE.md`.
+Testplan: `docs/TESTPLAN.md`.
+
 ## Syntaxfärbung mit Tree-sitter
 
 Für Swift, JavaScript/JSX, TypeScript/TSX, Python, JSON, CSS, HTML, Bash, Go, Rust, Java, C, YAML und TOML
