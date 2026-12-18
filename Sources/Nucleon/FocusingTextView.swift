@@ -112,6 +112,36 @@ final class FocusingTextView: NSTextView {
         if let select { setSelectedRange(select) }
     }
 
+    /// Bearbeitet alle Auswahlbereiche auf einmal (Mehrfachauswahl); `edit` liefert je Bereich, was durch was ersetzt wird.
+    /// NSTextView tippt bei mehreren Bereichen nicht zuverlässig in alle, deshalb machen wir es selbst.
+    private func editAllRanges(_ edit: (NSRange) -> (range: NSRange, text: String)) {
+        guard let storage = textStorage else { return }
+        let source = selectedRanges.map(\.rangeValue).sorted { $0.location < $1.location }
+        var edits: [(range: NSRange, text: String)] = []
+        for range in source {
+            var e = edit(range)
+            if let last = edits.last, e.range.location < NSMaxRange(last.range) {      // überlappt (z. B. zwei nebeneinander)
+                let cut = NSMaxRange(last.range) - e.range.location
+                e.range = NSRange(location: NSMaxRange(last.range), length: max(0, e.range.length - cut))
+            }
+            edits.append(e)
+        }
+        guard shouldChangeText(inRanges: edits.map { NSValue(range: $0.range) }, replacementStrings: edits.map(\.text)) else { return }
+        var delta = 0
+        var carets: [NSValue] = []
+        storage.beginEditing()
+        for e in edits {
+            let target = NSRange(location: e.range.location + delta, length: e.range.length)
+            storage.replaceCharacters(in: target, with: e.text)
+            let length = (e.text as NSString).length
+            carets.append(NSValue(range: NSRange(location: target.location + length, length: 0)))
+            delta += length - e.range.length
+        }
+        storage.endEditing()
+        didChangeText()
+        setSelectedRanges(carets, affinity: .downstream, stillSelecting: false)
+    }
+
     private var indentUnit: String {
         Prefs.usesSoftTabs(in: string) ? String(repeating: " ", count: Prefs.tabLength) : "\t"
     }
@@ -229,6 +259,11 @@ final class FocusingTextView: NSTextView {
     // MARK: Klammern und Anführungszeichen (bracket-matcher)
 
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        if selectedRanges.count > 1, replacementRange.location == NSNotFound,
+           let typed = (insertString as? String) ?? (insertString as? NSAttributedString)?.string {
+            editAllRanges { ($0, typed) }
+            return
+        }
         guard selectedRanges.count == 1, replacementRange.location == NSNotFound,
               let typed = (insertString as? String) ?? (insertString as? NSAttributedString)?.string,
               typed.count == 1, let c = typed.first else {
@@ -275,6 +310,13 @@ final class FocusingTextView: NSTextView {
     }
 
     override func deleteBackward(_ sender: Any?) {
+        if selectedRanges.count > 1 {
+            editAllRanges { range in
+                if range.length > 0 || range.location == 0 { return (range, "") }
+                return (NSRange(location: range.location - 1, length: 1), "")
+            }
+            return
+        }
         let sel = selectedRange()
         if Prefs.bool("autocompleteBrackets"), selectedRanges.count == 1, sel.length == 0,
            let prev = character(at: sel.location - 1), let next = character(at: sel.location) {
