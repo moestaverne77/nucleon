@@ -424,7 +424,7 @@ final class FocusingTextView: NSTextView {
         let ns = string as NSString
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font,
-            .foregroundColor: insertionPointColor.withAlphaComponent(0.3),
+            .foregroundColor: insertionPointColor.withAlphaComponent(0.45),
         ]
         var index = chars.location
         while index < NSMaxRange(chars) && index < ns.length {
