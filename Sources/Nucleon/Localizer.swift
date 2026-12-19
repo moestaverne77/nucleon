@@ -8,6 +8,18 @@ final class Localizer: Observable {
     static let shared = Localizer()
     private let registrar = ObservationRegistrar()
 
+    /// Setzt die Titel der eigenen Hauptmenüs („Auswahl“, „Suchen“) in der aktuellen Sprache.
+    static func retitleMenus() {
+        guard let items = NSApp.mainMenu?.items else { return }
+        let pairs = [("Auswahl", "Selection"), ("Suchen", "Find")]
+        for (de, en) in pairs {
+            for item in items where item.title == de || item.title == en {
+                let title = L(de)
+                if item.title != title { item.title = title; item.submenu?.title = title }
+            }
+        }
+    }
+
     /// "system", "de" oder "en". Änderungen laden alle Ansichten neu, die `L()` benutzen.
     var preference: String {
         get {
@@ -20,6 +32,10 @@ final class Localizer: Observable {
                 // Systemmenüs (Bearbeiten, Fenster …) folgen der Sprache erst nach einem Neustart.
                 if newValue == "system" { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
                 else { UserDefaults.standard.set([newValue], forKey: "AppleLanguages") }
+            }
+            // SwiftUI übernimmt die Titel eigener Menüs nicht von selbst; sie werden hier von Hand neu gesetzt.
+            for delay in [0.05, 0.4] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { Localizer.retitleMenus() }
             }
         }
     }
