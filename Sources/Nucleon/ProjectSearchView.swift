@@ -81,7 +81,7 @@ struct ProjectSearchView: View {
 
             Divider()
 
-            Group {
+            SwiftUI.Group {
                 if workspace.root == nil {
                     ContentUnavailableView(L("Kein Projekt"), systemImage: "folder",
                                            description: Text(L("Öffne zuerst einen Ordner (⇧⌘O).")))
