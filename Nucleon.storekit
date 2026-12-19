@@ -1,54 +1,72 @@
 {
-  "identifier" : "B3C5A2E1",
-  "nonRenewingSubscriptions" : [
-
-  ],
-  "products" : [
+  "identifier": "B3C5A2E1",
+  "nonRenewingSubscriptions": [],
+  "products": [
     {
-      "displayPrice" : "0.99",
-      "familyShareable" : false,
-      "internalID" : "6740000001",
-      "localizations" : [
-        { "description" : "Ein kleines Dankeschön", "displayName" : "Kleiner Kaffee", "locale" : "de" },
-        { "description" : "A small thank you", "displayName" : "Small Coffee", "locale" : "en_US" }
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6740000001",
+      "localizations": [
+        {
+          "description": "Ein kleines Dankeschön",
+          "displayName": "Kleiner Kaffee",
+          "locale": "de"
+        },
+        {
+          "description": "A small thank you",
+          "displayName": "Small Coffee",
+          "locale": "en_US"
+        }
       ],
-      "productID" : "de.moestaverne.Nucleon.tip.small",
-      "referenceName" : "Kleiner Kaffee",
-      "type" : "Consumable"
+      "productID": "de.moestaverne.Nucleon.tip.small",
+      "referenceName": "Kleiner Kaffee",
+      "type": "Consumable"
     },
     {
-      "displayPrice" : "2.99",
-      "familyShareable" : false,
-      "internalID" : "6740000002",
-      "localizations" : [
-        { "description" : "Ein Dankeschön", "displayName" : "Ein Kaffee", "locale" : "de" },
-        { "description" : "A thank you", "displayName" : "A Coffee", "locale" : "en_US" }
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6740000002",
+      "localizations": [
+        {
+          "description": "Ein herzliches Dankeschön",
+          "displayName": "Großer Kaffee",
+          "locale": "de"
+        },
+        {
+          "description": "A warm thank you",
+          "displayName": "Large Coffee",
+          "locale": "en_US"
+        }
       ],
-      "productID" : "de.moestaverne.Nucleon.tip.medium",
-      "referenceName" : "Ein Kaffee",
-      "type" : "Consumable"
+      "productID": "de.moestaverne.Nucleon.tip.medium",
+      "referenceName": "Großer Kaffee",
+      "type": "Consumable"
     },
     {
-      "displayPrice" : "4.99",
-      "familyShareable" : false,
-      "internalID" : "6740000003",
-      "localizations" : [
-        { "description" : "Ein großes Dankeschön", "displayName" : "Großer Kaffee", "locale" : "de" },
-        { "description" : "A big thank you", "displayName" : "Large Coffee", "locale" : "en_US" }
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6740000003",
+      "localizations": [
+        {
+          "description": "Ein ganz großes Dankeschön",
+          "displayName": "Kaffee und Kuchen",
+          "locale": "de"
+        },
+        {
+          "description": "A big thank you",
+          "displayName": "Coffee and Cake",
+          "locale": "en_US"
+        }
       ],
-      "productID" : "de.moestaverne.Nucleon.tip.large",
-      "referenceName" : "Großer Kaffee",
-      "type" : "Consumable"
+      "productID": "de.moestaverne.Nucleon.tip.large",
+      "referenceName": "Kaffee und Kuchen",
+      "type": "Consumable"
     }
   ],
-  "settings" : {
-
-  },
-  "subscriptionGroups" : [
-
-  ],
-  "version" : {
-    "major" : 3,
-    "minor" : 0
+  "settings": {},
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
   }
 }

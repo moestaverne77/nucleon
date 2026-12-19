@@ -30,9 +30,9 @@ Archivieren für den Store: Schema `Nucleon-AppStore` → *Product → Archive* 
 
 1. Neue App mit Bundle-ID `de.moestaverne.Nucleon` anlegen (Plattform macOS).
 2. Drei Käufe als **Verbrauchsartikel** anlegen, Produkt-IDs genau so:
-   - `de.moestaverne.Nucleon.tip.small` (Kleiner Kaffee)
-   - `de.moestaverne.Nucleon.tip.medium` (Ein Kaffee)
-   - `de.moestaverne.Nucleon.tip.large` (Großer Kaffee)
+   - `de.moestaverne.Nucleon.tip.small` (Kleiner Kaffee, 1,99 €)
+   - `de.moestaverne.Nucleon.tip.medium` (Großer Kaffee, 4,99 €)
+   - `de.moestaverne.Nucleon.tip.large` (Kaffee und Kuchen, 9,99 €)
 3. Den Store-Eintrag ausfüllen, siehe unten „Store-Eintrag (Vorschlag)“.
 4. Exportvorschriften: `ITSAppUsesNonExemptEncryption` steht auf `false`.
 5. In Name, Untertitel und Stichwörtern weder „Atom“ noch „BBEdit“ verwenden.
