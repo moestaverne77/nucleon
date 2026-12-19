@@ -61,6 +61,9 @@ targets:
         CFBundleDevelopmentRegion: de
         CFBundleLocalizations: [de, en]
         LSApplicationCategoryType: public.app-category.developer-tools
+        # Versionsnummern kommen aus den Build-Einstellungen (das Release-Skript setzt sie); sonst setzt XcodeGen „1.0“ und „1“.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
         NSHumanReadableCopyright: "Copyright © 2026 Moritz Hertel. MIT License."
         # „Öffnen mit“ für beliebige Dateien und Ordner (Rang Alternate = wird nicht ungefragt Standard).
