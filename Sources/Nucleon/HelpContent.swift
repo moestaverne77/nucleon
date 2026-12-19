@@ -90,7 +90,7 @@ enum HelpContent {
         HelpTopic(id: "search", symbol: "magnifyingglass", titleDE: "Suchen und Ersetzen", titleEN: "Find and Replace", bodyDE: """
         # Suchen und Ersetzen
 
-        - **In der Datei:** ⌘F zeigt die Suchleiste, ⌥⌘F mit Ersetzen. ⌘G und ⇧⌘G springen zum nächsten und vorherigen Treffer, ⌘E nimmt die Auswahl als Suchbegriff.
+        - **In der Datei:** ⌘F zeigt die Suchleiste samt Ersetzen-Feld darunter. ⌘G und ⇧⌘G springen zum nächsten und vorherigen Treffer, ⌘E nimmt die Auswahl als Suchbegriff.
         - **Im Projekt:** ⇧⌘F. Optionen für Groß-/Kleinschreibung (Aa), regulären Ausdruck (.*) und ganze Wörter. Ein Klick auf einen Treffer öffnet die Stelle. „Alle ersetzen“ ändert die Dateien direkt auf der Platte und fragt vorher nach.
         - **Verlauf:** Das Uhr-Symbol im Suchfeld zeigt die letzten Suchen.
         - **Gehe zu Zeile:** ⌃G, oder ein Klick auf die Positionsanzeige unten links.
@@ -99,7 +99,7 @@ enum HelpContent {
         """, bodyEN: """
         # Find and Replace
 
-        - **In the file:** ⌘F shows the find bar, ⌥⌘F adds Replace. ⌘G and ⇧⌘G jump to the next and previous match, ⌘E uses the selection as the search term.
+        - **In the file:** ⌘F shows the find bar with the Replace field right below. ⌘G and ⇧⌘G jump to the next and previous match, ⌘E uses the selection as the search term.
         - **In the project:** ⇧⌘F. Options for case (Aa), regular expression (.*) and whole words. Clicking a match opens that spot. “Replace All” changes the files directly on disk and asks first.
         - **History:** The clock icon in the search field shows recent searches.
         - **Go to line:** ⌃G, or click the position display at the bottom left.
