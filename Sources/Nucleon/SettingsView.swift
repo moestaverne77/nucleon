@@ -128,6 +128,7 @@ private struct EditorSettings: View {
                 Toggle(L("Zeilen umbrechen"), isOn: $wrapLines)
                 Toggle(L("Bei bevorzugter Zeilenlänge umbrechen"), isOn: $wrapAtPreferred).disabled(!wrapLines)
                 NumberStepper(title: L("Bevorzugte Zeilenlänge"), value: intBinding($preferredLength), range: 20...400)
+                    .disabled(!wrapLines || !wrapAtPreferred)
                 NumberStepper(title: L("Hilfslinie bei Spalte"), value: intBinding($guideColumn), range: 0...400, zeroLabel: L("aus"))
                 Toggle(L("Zeilennummern anzeigen"), isOn: $showLineNumbers)
                 Toggle(L("Git-Änderungen in der Randspalte"), isOn: $showGitMarks)
@@ -188,17 +189,22 @@ private struct NumberStepper: View {
     var digits: Int = 0
     var suffix: String = ""
     var zeroLabel: String? = nil
+    @FocusState private var focused: Bool
+
+    private var showsZeroLabel: Bool { zeroLabel != nil && value == 0 && !focused }
 
     var body: some View {
         LabeledContent(title) {
             HStack(spacing: 6) {
-                if let zeroLabel, value == range.lowerBound, range.lowerBound == 0 {
-                    Text(zeroLabel).foregroundStyle(.secondary)
-                }
                 TextField("", value: $value, format: .number.precision(.fractionLength(digits)))
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .frame(width: 52)
+                    .focused($focused)
+                    .opacity(showsZeroLabel ? 0 : 1)
+                    .overlay(alignment: .trailing) {
+                        if showsZeroLabel { Text(zeroLabel ?? "").foregroundStyle(.secondary).allowsHitTesting(false) }
+                    }
                     .onSubmit { value = min(max(value, range.lowerBound), range.upperBound) }
                 if !suffix.isEmpty { Text(suffix).foregroundStyle(.secondary) }
                 Stepper("", value: $value, in: range, step: step).labelsHidden()
