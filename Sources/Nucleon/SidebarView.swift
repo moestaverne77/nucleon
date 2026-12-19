@@ -48,6 +48,10 @@ struct SidebarView: View {
                     return .handled
                 }
                 .listStyle(.sidebar)
+                // Die Markierung in der Seitenleiste folgt dem aktiven Tab (Auswahl öffnet nichts, das tut nur der Doppelklick).
+                .onChange(of: workspace.active?.url) { _, url in
+                    if let url, selection != url, find(url, in: workspace.tree) != nil { selection = url }
+                }
                 .contextMenu(forSelectionType: URL.self) { urls in
                     if let url = urls.first {
                         itemMenu(for: url)
