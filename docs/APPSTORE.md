@@ -49,10 +49,10 @@ Archivieren für den Store: Schema `Nucleon-AppStore` → *Product → Archive* 
 
 | Feld | Vorschlag |
 | --- | --- |
-| Name | Nucleon (vorher prüfen, ob der Name im Store frei ist) |
-| Untertitel (max. 30) | Texteditor für den Mac |
+| Name im Store | **Nucleon Editor** („Nucleon“ allein war vergeben). Auf dem Mac heißt die App weiter „Nucleon“. |
+| Untertitel (max. 30) | Code, Markdown und Notizen |
 | Kategorie | Entwicklerwerkzeuge |
-| Schlüsselwörter (max. 100) | `Editor,Texteditor,Code,Quelltext,Markdown,Entwickler,Syntax,Programmieren,Notizen,Snippets,Git` |
+| Schlüsselwörter (max. 100) | `Texteditor,Quelltext,Entwickler,Syntax,Programmieren,Snippets,Git,Text,Skript,Projekt,Faltung` (ohne Wörter aus Name und Untertitel, die Apple ohnehin auswertet) |
 | Support-URL | `https://github.com/moestaverne77/nucleon` |
 | Marketing-URL | `https://github.com/moestaverne77/nucleon` |
 | Datenschutz-URL | `https://github.com/moestaverne77/nucleon/blob/main/PRIVACY.md` |
