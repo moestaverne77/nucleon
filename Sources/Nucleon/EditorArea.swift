@@ -170,11 +170,15 @@ private struct TabStrip: View {
             .frame(height: 30)
             .overlay(alignment: .leading) {
                 // Sichtbare Tabs; der Tab beginnt an der Trennlinie der Zeilennummern-Spalte.
+                // Der nächste Tab schaut zur Hälfte herein und wird an den Pfeilen abgeschnitten.
+                let shown = overflows && canRight ? indices + [(indices.last ?? 0) + 1] : indices
                 HStack(spacing: 0) {
-                    ForEach(indices.filter { docs.indices.contains($0) }.map { docs[$0] }) { doc in tab(doc, cap: cap) }
+                    ForEach(shown.filter { docs.indices.contains($0) }.map { docs[$0] }) { doc in tab(doc, cap: cap) }
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.leading, leading)
+                .frame(width: overflows ? max(0, availableWidth - Self.controlsWidth + 8) : nil, alignment: .leading)
+                .clipped()
             }
             // Unsichtbare Messkopie aller Tabs, damit die Breiten auch der ausgeblendeten Tabs bekannt sind.
             .background(alignment: .leading) {
