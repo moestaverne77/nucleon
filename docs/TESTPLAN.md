@@ -117,7 +117,7 @@ Vor dem Start unter Einstellungen → Allgemein „Auf Standardwerte zurücksetz
 ## H. Suchen
 
 - [ ] **H1** ⌘F im Editor, „Hallo“ suchen. *Erwartet:* Suchleiste, Treffer hervorgehoben; ⌘G / ⇧⌘G springt.
-- [ ] **H2** ⌥⌘F. *Erwartet:* Ersetzen-Leiste.
+- [ ] **H2** ⌘F. *Erwartet:* Suchleiste mit Ersetzen-Feld darunter, sofort; ⌥⌘F zeigt dasselbe.
 - [ ] **H3** ⇧⌘F (Projekt `project` offen), „let“ eingeben. *Erwartet:* Treffer aus `src/main.swift`, nach Dateien gruppiert, **nicht** aus `node_modules`; Klick öffnet an der Zeile.
 - [ ] **H4** Optionen Aa, .*, Wort ausprobieren (`l.t` mit .* ). *Erwartet:* Treffer ändern sich passend.
 - [ ] **H5** „Ersetzen durch“ + „Alle ersetzen“ (nur auf Kopie testen). *Erwartet:* Rückfrage, Dateien ändern sich, offene Tabs aktualisieren sich.

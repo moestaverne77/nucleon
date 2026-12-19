@@ -368,7 +368,8 @@ struct NucleonCommands: Commands {
 
         // MARK: Suchen
         CommandMenu(L("Suchen")) {
-            Button(L("Suchen …")) { EditorActions.find(.showFindInterface) }
+            // ⌘F zeigt Suchen und Ersetzen sofort zusammen: Suchfeld, darunter das Ersetzen-Feld.
+            Button(L("Suchen …")) { EditorActions.find(.showReplaceInterface) }
                 .keyboardShortcut("f")
             Button(L("Suchen und Ersetzen …")) { EditorActions.find(.showReplaceInterface) }
                 .keyboardShortcut("f", modifiers: [.command, .option])
