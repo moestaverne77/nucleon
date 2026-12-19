@@ -217,9 +217,11 @@ struct EditorTextView: NSViewRepresentable {
         private func keepOrigin() {
             guard let scroll = scrollView else { return }
             let clip = scroll.contentView
+            let inset = scroll.contentInsets
             let origin = clip.bounds.origin
-            let x = scroll.hasHorizontalScroller ? origin.x : 0
-            let y = scroll.contentInsets.top == 0 ? max(0, origin.y) : origin.y
+            // Die Zeilennummern-Spalte liegt als Einzug über dem Inhalt: der Ursprung steht dann bei -Einzug, nicht bei 0.
+            let x = scroll.hasHorizontalScroller ? origin.x : -inset.left
+            let y = max(-inset.top, origin.y)
             if abs(x - origin.x) > 0.5 || abs(y - origin.y) > 0.5 {
                 clip.scroll(to: NSPoint(x: x, y: y))
                 scroll.reflectScrolledClipView(clip)
@@ -229,7 +231,7 @@ struct EditorTextView: NSViewRepresentable {
         /// Merkt sich Scrollposition und Auswahl dieser Ansicht (nicht, solange die alte Position noch einspielt).
         func saveViewState() {
             guard !restoring, let tv = textView, let scroll = scrollView else { return }
-            document.viewStates[pane.id] = Document.ViewState(scrollY: max(0, scroll.contentView.bounds.origin.y),
+            document.viewStates[pane.id] = Document.ViewState(scrollY: max(0, scroll.contentView.bounds.origin.y + scroll.contentInsets.top),
                                                              selection: tv.selectedRange())
         }
 
@@ -243,9 +245,10 @@ struct EditorTextView: NSViewRepresentable {
                 let loc = min(saved.selection.location, length)
                 tv.setSelectedRange(NSRange(location: loc, length: min(saved.selection.length, length - loc)))
                 tv.layoutManager?.ensureLayout(for: container)
-                let maxY = max(0, tv.frame.height - scroll.contentView.bounds.height)
-                // Immer ganz links beginnen; setSelectedRange kann sonst seitwärts scrollen.
-                scroll.contentView.scroll(to: NSPoint(x: 0, y: max(0, min(saved.scrollY, maxY))))
+                let inset = scroll.contentInsets
+                let maxOffset = max(0, tv.frame.height + inset.top + inset.bottom - scroll.contentView.bounds.height)
+                // Ganz links beginnen (Ursprung = -Einzug der Zeilennummern-Spalte); setSelectedRange kann sonst seitwärts scrollen.
+                scroll.contentView.scroll(to: NSPoint(x: -inset.left, y: max(0, min(saved.scrollY, maxOffset)) - inset.top))
                 scroll.reflectScrolledClipView(scroll.contentView)
             }
             DispatchQueue.main.async { apply() }
