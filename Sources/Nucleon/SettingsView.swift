@@ -65,6 +65,7 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { themes = Theme.all() }
     }
 }
 
