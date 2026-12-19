@@ -191,7 +191,10 @@ struct EditorTextView: NSViewRepresentable {
             scroll.contentView.postsBoundsChangedNotifications = true
             boundsObserver = NotificationCenter.default.addObserver(
                 forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: .main
-            ) { [weak self] _ in self?.saveViewState() }
+            ) { [weak self] _ in
+                self?.keepOrigin()
+                self?.saveViewState()
+            }
             highlight()
             // Änderungen am gemeinsamen Textspeicher (auch aus einer anderen Ansicht) markieren und neu einfärben.
             observer = NotificationCenter.default.addObserver(
@@ -206,6 +209,20 @@ struct EditorTextView: NSViewRepresentable {
                 (self.textView as? FocusingTextView)?.adjustFolds(editedRange: self.document.storage.editedRange,
                                                                     delta: self.document.storage.changeInLength)
                 self.scheduleHighlight()
+            }
+        }
+
+        /// Ohne waagerechte Bildlaufleiste (Zeilenumbruch) darf der Inhalt nie seitwärts verrutschen,
+        /// und der Inhalt beginnt nie oberhalb des Textanfangs.
+        private func keepOrigin() {
+            guard let scroll = scrollView else { return }
+            let clip = scroll.contentView
+            let origin = clip.bounds.origin
+            let x = scroll.hasHorizontalScroller ? origin.x : 0
+            let y = scroll.contentInsets.top == 0 ? max(0, origin.y) : origin.y
+            if abs(x - origin.x) > 0.5 || abs(y - origin.y) > 0.5 {
+                clip.scroll(to: NSPoint(x: x, y: y))
+                scroll.reflectScrolledClipView(clip)
             }
         }
 
