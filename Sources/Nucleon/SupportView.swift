@@ -5,6 +5,16 @@ import StoreKit
 struct SupportView: View {
     @State private var jar = TipJar.shared
 
+    /// Name nach der Sprache der App (nicht nach dem Markt, den StoreKit meldet); der Preis kommt immer von Apple.
+    private func title(for product: Product) -> String {
+        switch product.id.split(separator: ".").last {
+        case "small": return L("Kleiner Kaffee")
+        case "medium": return L("Großer Kaffee")
+        case "large": return L("Kaffee und Kuchen")
+        default: return product.displayName
+        }
+    }
+
     var body: some View {
         Form {
             Section {
@@ -24,7 +34,7 @@ struct SupportView: View {
                             Task { await jar.buy(product) }
                         } label: {
                             HStack {
-                                Text(product.displayName)
+                                Text(title(for: product))
                                 Spacer()
                                 Text(product.displayPrice).foregroundStyle(.secondary)
                             }

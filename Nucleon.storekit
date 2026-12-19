@@ -63,7 +63,10 @@
       "type": "Consumable"
     }
   ],
-  "settings": {},
+  "settings": {
+    "_locale": "de_DE",
+    "_storefront": "DEU"
+  },
   "subscriptionGroups": [],
   "version": {
     "major": 3,
