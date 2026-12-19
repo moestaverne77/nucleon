@@ -76,7 +76,10 @@ enum Prefs {
 
     static func font(size: CGFloat) -> NSFont {
         let family = string("editorFontFamily").trimmingCharacters(in: .whitespaces)
-        if !family.isEmpty, let font = NSFont(name: family, size: size) { return font }
+        if !family.isEmpty {
+            if let font = NSFont(name: family, size: size) { return font }
+            if let font = NSFontManager.shared.font(withFamily: family, traits: [], weight: 5, size: size) { return font }
+        }
         return .monospacedSystemFont(ofSize: size, weight: .regular)
     }
 

@@ -92,10 +92,26 @@ private struct EditorSettings: View {
     @AppStorage("spellCheck") private var spellCheck = false
     @AppStorage("autoSuggest") private var autoSuggest = true
 
+    /// Alle installierten Familien mit fester Zeichenbreite; eine eigene, früher eingetragene Familie bleibt auswählbar.
+    private var monospacedFamilies: [String] {
+        let manager = NSFontManager.shared
+        var names = manager.availableFontFamilies.filter { family in
+            guard let members = manager.availableMembers(ofFontFamily: family), let first = members.first,
+                  let font = NSFont(name: first[0] as? String ?? family, size: 12) else { return false }
+            return font.isFixedPitch
+        }
+        if !fontFamily.isEmpty, !names.contains(fontFamily) { names.append(fontFamily) }
+        return names.sorted()
+    }
+
     var body: some View {
         Form {
             Section(L("Schrift")) {
-                TextField(L("Schriftfamilie"), text: $fontFamily, prompt: Text(L("Systemschrift (Monospace)")))
+                Picker(L("Schriftfamilie"), selection: $fontFamily) {
+                    Text(L("Systemschrift (Monospace)")).tag("")
+                    Divider()
+                    ForEach(monospacedFamilies, id: \.self) { Text($0).tag($0) }
+                }
                 Stepper(value: $fontSize, in: 9...32, step: 1) {
                     LabeledContent(L("Schriftgröße"), value: "\(Int(fontSize)) pt")
                 }
