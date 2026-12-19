@@ -440,9 +440,12 @@ final class FocusingTextView: NSTextView {
             if let mark {
                 let glyph = layout.glyphIndexForCharacter(at: index)
                 if layout.propertyForGlyph(at: glyph) != .null {
-                    let rect = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+                    // Das Zeilenende steht am Ende der Zeile selbst; auch das allerletzte, dessen Rechteck sonst in der Folgezeile läge.
+                    let rect = c == 10
+                        ? layout.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+                        : layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
                     let size = (mark as NSString).size(withAttributes: attributes)
-                    let x = c == 10 ? rect.minX : rect.minX + max(0, (rect.width - size.width) / 2)
+                    let x = c == 10 ? rect.maxX : rect.minX + max(0, (rect.width - size.width) / 2)
                     (mark as NSString).draw(at: NSPoint(x: x + origin.x, y: rect.minY + origin.y + (rect.height - size.height) / 2),
                                             withAttributes: attributes)
                 }
