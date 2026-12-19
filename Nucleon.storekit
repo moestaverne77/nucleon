@@ -1,0 +1,54 @@
+{
+  "identifier" : "B3C5A2E1",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6740000001",
+      "localizations" : [
+        { "description" : "Ein kleines Dankeschön", "displayName" : "Kleiner Kaffee", "locale" : "de" },
+        { "description" : "A small thank you", "displayName" : "Small Coffee", "locale" : "en_US" }
+      ],
+      "productID" : "io.github.moestaverne77.nucleon.tip.small",
+      "referenceName" : "Kleiner Kaffee",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "6740000002",
+      "localizations" : [
+        { "description" : "Ein Dankeschön", "displayName" : "Ein Kaffee", "locale" : "de" },
+        { "description" : "A thank you", "displayName" : "A Coffee", "locale" : "en_US" }
+      ],
+      "productID" : "io.github.moestaverne77.nucleon.tip.medium",
+      "referenceName" : "Ein Kaffee",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6740000003",
+      "localizations" : [
+        { "description" : "Ein großes Dankeschön", "displayName" : "Großer Kaffee", "locale" : "de" },
+        { "description" : "A big thank you", "displayName" : "Large Coffee", "locale" : "en_US" }
+      ],
+      "productID" : "io.github.moestaverne77.nucleon.tip.large",
+      "referenceName" : "Großer Kaffee",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
