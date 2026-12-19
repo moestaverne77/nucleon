@@ -121,8 +121,9 @@ private struct TabStrip: View {
 
     /// So viel vom vorherigen Tab schaut links neben der Trennlinie herein, wenn die Leiste verschoben ist.
     private static let peek: CGFloat = 44
-    private var leftPeek: CGFloat { overflows && start > 0 ? Self.peek : 0 }
-    private var budget: CGFloat { availableWidth - leading - (overflows ? controlsWidth : 0) - leftPeek }
+    private func budgetWidth(from: Int) -> CGFloat {
+        availableWidth - leading - (overflows ? controlsWidth : 0) - (overflows && from > 0 ? Self.peek : 0)
+    }
 
     /// Welche Tabs ab `from` in die Zeile passen (mindestens einer) und wie breit sie höchstens sind.
     private func window(from: Int) -> (indices: [Int], cap: CGFloat) {
@@ -130,6 +131,7 @@ private struct TabStrip: View {
         guard !docs.isEmpty else { return ([], 220) }
         guard overflows else { return (Array(docs.indices), 220) }
         let first = min(max(0, from), docs.count - 1)
+        let budget = budgetWidth(from: first)
         var indices: [Int] = []
         var used: CGFloat = 0
         for index in first..<docs.count {
@@ -144,8 +146,18 @@ private struct TabStrip: View {
         return (indices, cap)
     }
 
+    /// Der Ausschnitt beginnt nie so weit rechts, dass hinter dem letzten Tab Platz bleibt, während vorne Tabs fehlen
+    /// (z. B. nach dem Schließen von Tabs): die übrigen füllen dann die Breite.
+    private var shownStart: Int {
+        let count = pane.documents.count
+        var from = min(max(0, start), max(0, count - 1))
+        while from > 0, window(from: from - 1).indices.last == count - 1 { from -= 1 }
+        return from
+    }
+
     /// Verschiebt den Ausschnitt so, dass der aktive Tab zu sehen ist.
     private func revealActive() {
+        start = shownStart
         guard let active = pane.activeID, let index = pane.documents.firstIndex(where: { $0.id == active }) else { return }
         if !overflows { start = 0; return }
         if index < start { start = index; return }
@@ -153,7 +165,7 @@ private struct TabStrip: View {
     }
 
     private func shift(_ delta: Int) {
-        start = min(max(0, start + delta), max(0, pane.documents.count - 1))
+        start = min(max(0, shownStart + delta), max(0, pane.documents.count - 1))
     }
 
     private func tab(_ doc: Document, cap: CGFloat = 220) -> some View {
@@ -164,7 +176,7 @@ private struct TabStrip: View {
         // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste.
         // Die Tabs liegen als Overlay auf einer Fläche mit fester Höhe und beliebiger Breite: ihre Gesamtbreite
         // darf nie die Mindestbreite des Bereichs bestimmen, sonst quetscht eine lange Tab-Leiste die Seitenleiste zusammen.
-        let (indices, cap) = window(from: start)
+        let (indices, cap) = window(from: shownStart)
         let docs = pane.documents
         let canLeft = overflows && (indices.first ?? 0) > 0
         let canRight = overflows && (indices.last ?? 0) < docs.count - 1
