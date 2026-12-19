@@ -90,7 +90,7 @@ schemes:
       targets:
         Nucleon: all
     run:
-      config: Debug
+      config: AppStore      # läuft mit Sandbox, sonst würde der Test die Sandbox gar nicht prüfen
       storeKitConfiguration: Nucleon.storekit
     archive:
       config: AppStore

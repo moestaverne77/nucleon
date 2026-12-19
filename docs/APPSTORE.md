@@ -20,7 +20,7 @@ beim ersten Start der neuen DMG-Version werden die Einstellungen von dort übern
 scripts/make_xcodeproj.sh
 ```
 
-In Xcode das Schema **Nucleon-AppStore** wählen (baut mit Sandbox in der Konfiguration `Debug`).
+In Xcode das Schema **Nucleon-AppStore** wählen (läuft in der Konfiguration `AppStore`, also mit Sandbox). Dass die Sandbox wirklich aktiv ist, zeigt der Pfad `~/Library/Containers/de.moestaverne.Nucleon`: er entsteht erst beim ersten Start mit Sandbox.
 Für das Trinkgeld im Schema unter *Edit Scheme → Run → Options → StoreKit Configuration* die Datei `Nucleon.storekit` wählen
 (das Schema `Nucleon-AppStore` bringt sie schon mit, das normale Schema nicht).
 
