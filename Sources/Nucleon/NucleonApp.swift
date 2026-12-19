@@ -108,6 +108,11 @@ struct NucleonApp: App {
         }
         .defaultSize(width: 900, height: 620)
 
+        Window(L("Lizenzen"), id: "licenses") {
+            LicensesView()
+        }
+        .defaultSize(width: 720, height: 560)
+
         Settings {
             SettingsView()
         }
@@ -400,6 +405,8 @@ struct NucleonCommands: Commands {
             Divider()
             Button(L("Nucleon auf GitHub")) { open("https://github.com/moestaverne77/nucleon") }
             Button(L("Problem melden …")) { open("https://github.com/moestaverne77/nucleon/issues/new") }
+            Divider()
+            Button(L("Lizenzen und Danksagung …")) { openWindow(id: "licenses") }
         }
     }
 

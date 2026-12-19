@@ -141,6 +141,12 @@ Grammatik. Alle anderen Sprachen nutzen weiter die Regex-Färbung.
 - Weitere Sprachen (C#, C++, Ruby, PHP, Markdown) fehlen noch, weil ihre Parser sehr groß sind.
 - Nach dem Update: `git pull`, dann `scripts/make_xcodeproj.sh` (neue Pakete und Dateien).
 
+## Lizenzen
+
+Nucleon nutzt Snippets und Farbschemata aus Atom (MIT), Tree-sitter und dessen Grammatiken (MIT) sowie SwiftTreeSitter (BSD-3).
+Die vollständigen Lizenztexte stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) und in der App unter *Hilfe → Lizenzen und Danksagung …*.
+Die Datei wird mit `python3 scripts/make_notices.py` aus `docs/licenses/` und `Grammars/LICENSES/` erzeugt.
+
 ## Sprache und Hilfe
 
 Deutsch und Englisch. Vorauswahl ist die Systemsprache, umstellbar unter Einstellungen → Allgemein → Sprache.
