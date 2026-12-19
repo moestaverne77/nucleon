@@ -157,6 +157,12 @@ final class FocusingTextView: NSTextView {
     override func didChangeText() {
         if !inMultiEdit, !extraCarets.isEmpty { extraCarets = [] }      // z. B. Rückgängig: Cursor-Positionen stimmen nicht mehr
         super.didChangeText()
+        if relayoutAfterEdit {
+            relayoutAfterEdit = false
+            relayoutNow()
+            DispatchQueue.main.async { [weak self] in self?.relayoutNow() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.relayoutNow() }
+        }
     }
 
     private func drawExtraCarets() {
@@ -549,7 +555,21 @@ final class FocusingTextView: NSTextView {
             let lower = editing ? fold.location : fold.location + 1
             return !(range.location >= lower && range.location < NSMaxRange(fold))
         }
-        if remaining.count != folds.count { applyFolds(remaining) }
+        if remaining.count != folds.count {
+            applyFolds(remaining)
+            if editing { relayoutAfterEdit = true }
+        }
+    }
+
+    /// Nach dem Aufklappen durch eine Eingabe wird das ganze Layout noch einmal frisch aufgebaut,
+    /// damit keine veralteten „verborgenen“ Zeilen zurückbleiben.
+    private var relayoutAfterEdit = false
+
+    private func relayoutNow() {
+        guard let layout = foldingLayout else { return }
+        layout.refreshFolds()
+        needsDisplay = true
+        enclosingScrollView?.verticalRulerView?.needsDisplay = true
     }
 
     /// Vor jeder Eingabe: berührt der Cursor einen gefalteten Block, wird zuerst aufgefaltet und das Layout fertig gemacht.
