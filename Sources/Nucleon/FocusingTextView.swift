@@ -437,18 +437,21 @@ final class FocusingTextView: NSTextView {
             case 0xA0: mark = "°"
             default: mark = nil
             }
-            if let mark {
+            if let mark, foldingLayout?.isHidden(index) != true {
                 let glyph = layout.glyphIndexForCharacter(at: index)
-                if layout.propertyForGlyph(at: glyph) != .null {
-                    // Das Zeilenende steht am Ende der Zeile selbst; auch das allerletzte, dessen Rechteck sonst in der Folgezeile läge.
-                    let rect = c == 10
-                        ? layout.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
-                        : layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
-                    let size = (mark as NSString).size(withAttributes: attributes)
-                    let x = c == 10 ? rect.maxX : rect.minX + max(0, (rect.width - size.width) / 2)
-                    (mark as NSString).draw(at: NSPoint(x: x + origin.x, y: rect.minY + origin.y + (rect.height - size.height) / 2),
-                                            withAttributes: attributes)
+                let frag = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                let used = layout.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+                // Start und Ende des Zeichens aus den Glyphenpositionen: ein Tabulator hat sonst oft kein brauchbares Rechteck.
+                let startX = frag.minX + layout.location(forGlyphAt: glyph).x
+                var endX = used.maxX
+                if c != 10, glyph + 1 < layout.numberOfGlyphs {
+                    let nextFrag = layout.lineFragmentRect(forGlyphAt: glyph + 1, effectiveRange: nil)
+                    if nextFrag == frag { endX = frag.minX + layout.location(forGlyphAt: glyph + 1).x }
                 }
+                let size = (mark as NSString).size(withAttributes: attributes)
+                let x = c == 10 ? used.maxX : startX + max(0, (endX - startX - size.width) / 2)
+                (mark as NSString).draw(at: NSPoint(x: x + origin.x, y: frag.minY + origin.y + (font.ascender - font.descender - size.height) / 2),
+                                        withAttributes: attributes)
             }
             index += 1
         }
