@@ -90,7 +90,7 @@ struct EditorTextView: NSViewRepresentable {
         // Schrift, Zeilenhöhe, Tabbreite und Farbschema nur neu setzen, wenn sich etwas geändert hat.
         let theme = Theme.current
         let font = Prefs.font(size: fontSize)
-        let styleKey = "\(font.fontName)|\(fontSize)|\(lineHeight)|\(tabLength)|\(theme.id)"
+        let styleKey = "\(fontFamily)|\(font.fontName)|\(fontSize)|\(lineHeight)|\(tabLength)|\(theme.id)"
         if context.coordinator.styleKey != styleKey {
             context.coordinator.styleKey = styleKey
             tv.font = font
