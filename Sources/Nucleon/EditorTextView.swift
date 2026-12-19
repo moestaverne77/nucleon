@@ -90,6 +90,7 @@ struct EditorTextView: NSViewRepresentable {
         // Schrift, Zeilenhöhe, Tabbreite und Farbschema nur neu setzen, wenn sich etwas geändert hat.
         let theme = Theme.current
         let font = Prefs.font(size: fontSize)
+        let preferred = preferredLineLength
         let styleKey = "\(fontFamily)|\(font.fontName)|\(fontSize)|\(lineHeight)|\(tabLength)|\(theme.id)"
         if context.coordinator.styleKey != styleKey {
             context.coordinator.styleKey = styleKey
@@ -122,7 +123,7 @@ struct EditorTextView: NSViewRepresentable {
                 // Umbruch bei der „bevorzugten Zeilenlänge“ statt an der Fensterbreite.
                 let advance = ("M" as NSString).size(withAttributes: [.font: font]).width
                 container.widthTracksTextView = false
-                container.containerSize = NSSize(width: advance * CGFloat(max(1, preferredLineLength)) + container.lineFragmentPadding * 2,
+                container.containerSize = NSSize(width: advance * CGFloat(max(1, preferred)) + container.lineFragmentPadding * 2,
                                                  height: CGFloat.greatestFiniteMagnitude)
             } else {
                 container.widthTracksTextView = true

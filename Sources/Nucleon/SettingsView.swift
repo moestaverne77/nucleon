@@ -43,9 +43,7 @@ private struct GeneralSettings: View {
                 Text(L("Kommagetrennt, mit * und ? als Platzhaltern. Gilt für Seitenleiste, Dateisuche und Projektsuche."))
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle(L("Ordner vor Dateien sortieren"), isOn: $sortFolders)
-                Stepper(value: $projectCount, in: 1...30) {
-                    LabeledContent(L("Zuletzt geöffnete Projekte"), value: "\(projectCount)")
-                }
+                NumberStepper(title: L("Zuletzt geöffnete Projekte"), value: intBinding($projectCount), range: 1...30)
             }
             Section(L("Dateien")) {
                 Picker(L("Standard-Kodierung"), selection: $fileEncoding) {
@@ -112,18 +110,12 @@ private struct EditorSettings: View {
                     Divider()
                     ForEach(monospacedFamilies, id: \.self) { Text($0).tag($0) }
                 }
-                Stepper(value: $fontSize, in: 9...32, step: 1) {
-                    LabeledContent(L("Schriftgröße"), value: "\(Int(fontSize)) pt")
-                }
-                Stepper(value: $lineHeight, in: 1.0...2.5, step: 0.1) {
-                    LabeledContent(L("Zeilenhöhe"), value: String(format: "%.1f", lineHeight))
-                }
+                NumberStepper(title: L("Schriftgröße"), value: $fontSize, range: 9...32, suffix: "pt")
+                NumberStepper(title: L("Zeilenhöhe"), value: $lineHeight, range: 1.0...2.5, step: 0.1, digits: 1)
                 Toggle(L("Unsichtbare Zeichen anzeigen"), isOn: $showInvisibles)
             }
             Section(L("Einrückung")) {
-                Stepper(value: $tabLength, in: 1...8) {
-                    LabeledContent(L("Tab-Länge"), value: "\(tabLength)")
-                }
+                NumberStepper(title: L("Tab-Länge"), value: intBinding($tabLength), range: 1...8)
                 Picker(L("Tab-Typ"), selection: $tabType) {
                     Text(L("Automatisch")).tag("auto")
                     Text(L("Leerzeichen")).tag("soft")
@@ -135,12 +127,8 @@ private struct EditorSettings: View {
             Section(L("Zeilen")) {
                 Toggle(L("Zeilen umbrechen"), isOn: $wrapLines)
                 Toggle(L("Bei bevorzugter Zeilenlänge umbrechen"), isOn: $wrapAtPreferred).disabled(!wrapLines)
-                Stepper(value: $preferredLength, in: 20...400) {
-                    LabeledContent(L("Bevorzugte Zeilenlänge"), value: "\(preferredLength)")
-                }
-                Stepper(value: $guideColumn, in: 0...400) {
-                    LabeledContent(L("Hilfslinie bei Spalte"), value: guideColumn == 0 ? L("aus") : "\(guideColumn)")
-                }
+                NumberStepper(title: L("Bevorzugte Zeilenlänge"), value: intBinding($preferredLength), range: 20...400)
+                NumberStepper(title: L("Hilfslinie bei Spalte"), value: intBinding($guideColumn), range: 0...400, zeroLabel: L("aus"))
                 Toggle(L("Zeilennummern anzeigen"), isOn: $showLineNumbers)
                 Toggle(L("Git-Änderungen in der Randspalte"), isOn: $showGitMarks)
             }
@@ -184,5 +172,37 @@ private struct SavingSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private func intBinding(_ source: Binding<Int>) -> Binding<Double> {
+    Binding(get: { Double(source.wrappedValue) }, set: { source.wrappedValue = Int($0.rounded()) })
+}
+
+/// Zahl zum direkten Eintippen, die Pfeile direkt daneben (rechts ausgerichtet).
+private struct NumberStepper: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var step: Double = 1
+    var digits: Int = 0
+    var suffix: String = ""
+    var zeroLabel: String? = nil
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: 6) {
+                if let zeroLabel, value == range.lowerBound, range.lowerBound == 0 {
+                    Text(zeroLabel).foregroundStyle(.secondary)
+                }
+                TextField("", value: $value, format: .number.precision(.fractionLength(digits)))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 52)
+                    .onSubmit { value = min(max(value, range.lowerBound), range.upperBound) }
+                if !suffix.isEmpty { Text(suffix).foregroundStyle(.secondary) }
+                Stepper("", value: $value, in: range, step: step).labelsHidden()
+            }
+        }
     }
 }
