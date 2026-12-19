@@ -19,6 +19,8 @@ final class Workspace {
     /// Bereich, der die Tastatur übernehmen soll (wird von der Ansicht gelesen und gelöscht).
     var focusRequest: UUID?
     var errorMessage: String?
+    /// Name der Datei, die gerade geladen wird (große Dateien dauern etwas); `nil` = nichts im Gange.
+    var opening: String?
     var showsInspector = false
     var palette: PaletteMode?
     var diffRequest: DiffRequest?
@@ -130,16 +132,36 @@ final class Workspace {
                 errorMessage = L("„%@“ ist größer als 200 MB und wird nicht geöffnet.", url.lastPathComponent)
                 return
             }
-            do {
-                let doc = try Document(url: url)
-                pane.documents.append(doc)
-                pane.activeID = doc.id
-                refreshGit(doc)
-            } catch {
-                errorMessage = L("„%@“ konnte nicht gelesen werden: %@", url.lastPathComponent, error.localizedDescription)
+            if size > 300_000 {
+                // Große Datei: erst die Anzeige „Wird geöffnet“ zeigen, dann laden (das blockiert die Oberfläche eine Weile).
+                opening = url.lastPathComponent
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                    guard let self else { return }
+                    self.load(url, into: pane, line: line)
+                    DispatchQueue.main.async { self.opening = nil }
+                }
                 return
             }
+            load(url, into: pane, line: line)
+            return
         }
+        goToRequested(line, in: pane)
+    }
+
+    private func load(_ url: URL, into pane: Pane, line: Int?) {
+        do {
+            let doc = try Document(url: url)
+            pane.documents.append(doc)
+            pane.activeID = doc.id
+            refreshGit(doc)
+        } catch {
+            errorMessage = L("„%@“ konnte nicht gelesen werden: %@", url.lastPathComponent, error.localizedDescription)
+            return
+        }
+        goToRequested(line, in: pane)
+    }
+
+    private func goToRequested(_ line: Int?, in pane: Pane) {
         if let line {
             focusRequest = pane.id
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { EditorActions.goToLine(line) }

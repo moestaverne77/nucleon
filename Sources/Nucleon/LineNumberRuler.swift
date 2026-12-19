@@ -100,6 +100,8 @@ final class LineNumberRuler: NSRulerView {
 
         let origin = tv.textContainerOrigin
         let visible = scroll.contentView.bounds
+        // Bei großen Dateien ist der sichtbare Bereich eventuell noch nicht gesetzt: jetzt erzwingen.
+        layout.ensureLayout(forBoundingRect: visible, in: container)
         let glyphRange = layout.glyphRange(forBoundingRect: visible, in: container)
         let charRange = layout.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
 

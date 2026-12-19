@@ -30,6 +30,8 @@ struct EditorTextView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         // Eigener Layout-Manager pro Ansicht, der Textspeicher gehört dem Dokument.
         let layout = FoldingLayoutManager()
+        // Große Dateien: nur den sichtbaren Teil setzen statt den ganzen Text vorab (sonst dauert das Öffnen Sekunden).
+        layout.allowsNonContiguousLayout = document.storage.length > 300_000
         document.storage.addLayoutManager(layout)
         let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
         container.widthTracksTextView = true
@@ -227,7 +229,11 @@ struct EditorTextView: NSViewRepresentable {
                 let length = (tv.string as NSString).length
                 let loc = min(saved.selection.location, length)
                 tv.setSelectedRange(NSRange(location: loc, length: min(saved.selection.length, length - loc)))
-                tv.layoutManager?.ensureLayout(for: container)
+                if length > 300_000 {
+                    tv.layoutManager?.ensureLayout(forBoundingRect: NSRect(x: 0, y: max(0, saved.scrollY - 200), width: container.size.width, height: scroll.contentView.bounds.height + 400), in: container)
+                } else {
+                    tv.layoutManager?.ensureLayout(for: container)
+                }
                 let inset = scroll.contentInsets
                 let maxOffset = max(0, tv.frame.height + inset.top + inset.bottom - scroll.contentView.bounds.height)
                 // Nur die Höhe setzen. Die waagerechte Lage bestimmt AppKit selbst (die Zeilennummern-Spalte

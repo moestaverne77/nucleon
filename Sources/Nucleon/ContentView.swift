@@ -56,6 +56,17 @@ struct ContentView: View {
         } message: {
             Text(workspace.errorMessage ?? "")
         }
+        .overlay {
+            if let name = workspace.opening {
+                VStack(spacing: 10) {
+                    ProgressView()
+                    Text(L("„%@“ wird geöffnet …", name)).font(.callout)
+                    Text(L("Große Dateien brauchen einen Moment.")).font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
         .environment(workspace)
         .focusedSceneValue(workspace)
         .background(WindowAccessor { window in track(window) })

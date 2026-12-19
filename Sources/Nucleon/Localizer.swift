@@ -76,7 +76,7 @@ private let englishStrings: [String: String] = [
     "Teilen und Kopieren": "Split and Copy", "Nach oben": "Up", "Nach unten": "Down", "Nach links": "Left", "Nach rechts": "Right",
     "Nächster Bereich": "Next Pane", "Vorheriger Bereich": "Previous Pane",
     "Schrift vergrößern": "Increase Font Size", "Schrift verkleinern": "Decrease Font Size",
-    "Schriftgröße zurücksetzen": "Reset Font Size", "Zeilen umbrechen": "Soft Wrap", "Zeilenumbruch": "Line wrapping", "Aus": "Off", "Am Fensterrand": "At window edge", "Bei bevorzugter Zeilenlänge": "At preferred line length",
+    "Schriftgröße zurücksetzen": "Reset Font Size", "Zeilen umbrechen": "Soft Wrap", "Zeilenumbruch": "Line wrapping", "„%@“ wird geöffnet …": "Opening “%@” …", "Große Dateien brauchen einen Moment.": "Large files take a moment.", "Aus": "Off", "Am Fensterrand": "At window edge", "Bei bevorzugter Zeilenlänge": "At preferred line length",
     "Inspektor ausblenden": "Hide Inspector", "Inspektor einblenden": "Show Inspector",
     "Nächstes Vorkommen auswählen": "Select Next Occurrence", "Alle Vorkommen auswählen": "Select All Occurrences",
     "Auswahl darüber hinzufügen": "Add Selection Above", "Auswahl darunter hinzufügen": "Add Selection Below",
