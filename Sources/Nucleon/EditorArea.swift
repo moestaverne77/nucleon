@@ -109,31 +109,47 @@ private struct TabStrip: View {
     /// Die Tabs passen nicht mehr in die Zeile.
     private var overflows: Bool { availableWidth > 0 && contentWidth + leading > availableWidth }
 
-    /// Mindestbreite eines Tabs, bevor er ins Überlauf-Menü wandert. Davor werden lange Namen gekürzt (wie in Xcode oder Safari).
+    /// Mindestbreite eines Tabs, bevor er aus der Zeile rutscht. Davor werden lange Namen gekürzt (wie in Xcode oder Safari).
     private static let minTabWidth: CGFloat = 110
+    /// Platz rechts für Pfeile und Überlauf-Menü.
+    private static let controlsWidth: CGFloat = 112
 
-    /// Welche Tabs in der Zeile Platz haben und wie breit sie höchstens sind: der aktive immer, dazu die übrigen
-    /// in Reihenfolge, solange sie mindestens `minTabWidth` bekommen.
-    private var layout: (visible: Set<UUID>, cap: CGFloat) {
-        guard overflows else { return (Set(pane.documents.map(\.id)), 220) }
-        let budget = availableWidth - leading - 56          // Platz für das Überlauf-Menü mit Zähler
-        func floorWidth(_ id: UUID) -> CGFloat { min(widths[id] ?? 0, Self.minTabWidth) }
-        var ids = Set<UUID>()
+    /// Erster sichtbarer Tab. Die Leiste lässt sich verschieben (Pfeile, Trackpad, Mausrad).
+    @State private var start = 0
+    @State private var scrollAccumulator: CGFloat = 0
+
+    private var budget: CGFloat { availableWidth - leading - (overflows ? Self.controlsWidth : 0) }
+
+    /// Welche Tabs ab `from` in die Zeile passen (mindestens einer) und wie breit sie höchstens sind.
+    private func window(from: Int) -> (indices: [Int], cap: CGFloat) {
+        let docs = pane.documents
+        guard !docs.isEmpty else { return ([], 220) }
+        guard overflows else { return (Array(docs.indices), 220) }
+        let first = min(max(0, from), docs.count - 1)
+        var indices: [Int] = []
         var used: CGFloat = 0
-        if let active = pane.activeID {
-            ids.insert(active)
-            used += floorWidth(active)
-        }
-        for doc in pane.documents where !ids.contains(doc.id) {
-            let width = floorWidth(doc.id)
-            if used + width > budget { break }
-            ids.insert(doc.id)
+        for index in first..<docs.count {
+            let width = min(widths[docs[index].id] ?? 0, Self.minTabWidth)
+            if !indices.isEmpty, used + width > budget { break }
+            indices.append(index)
             used += width
         }
         // Die sichtbaren Tabs teilen sich den Platz; kürzere behalten ihre natürliche Breite.
-        let natural = ids.reduce(CGFloat(0)) { $0 + (widths[$1] ?? 0) }
-        let cap = natural <= budget ? 220 : max(Self.minTabWidth, budget / CGFloat(max(1, ids.count)))
-        return (ids, cap)
+        let natural = indices.reduce(CGFloat(0)) { $0 + (widths[docs[$1].id] ?? 0) }
+        let cap = natural <= budget ? 220 : max(Self.minTabWidth, budget / CGFloat(max(1, indices.count)))
+        return (indices, cap)
+    }
+
+    /// Verschiebt den Ausschnitt so, dass der aktive Tab zu sehen ist.
+    private func revealActive() {
+        guard let active = pane.activeID, let index = pane.documents.firstIndex(where: { $0.id == active }) else { return }
+        if !overflows { start = 0; return }
+        if index < start { start = index; return }
+        while start < index, !(window(from: start).indices.contains(index)) { start += 1 }
+    }
+
+    private func shift(_ delta: Int) {
+        start = min(max(0, start + delta), max(0, pane.documents.count - 1))
     }
 
     private func tab(_ doc: Document, cap: CGFloat = 220) -> some View {
@@ -144,14 +160,17 @@ private struct TabStrip: View {
         // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste.
         // Die Tabs liegen als Overlay auf einer Fläche mit fester Höhe und beliebiger Breite: ihre Gesamtbreite
         // darf nie die Mindestbreite des Bereichs bestimmen, sonst quetscht eine lange Tab-Leiste die Seitenleiste zusammen.
-        let (visible, cap) = layout
+        let (indices, cap) = window(from: start)
+        let docs = pane.documents
+        let canLeft = overflows && (indices.first ?? 0) > 0
+        let canRight = overflows && (indices.last ?? 0) < docs.count - 1
         Color.clear
             .frame(maxWidth: .infinity)
             .frame(height: 30)
             .overlay(alignment: .leading) {
                 // Sichtbare Tabs; der Tab beginnt an der Trennlinie der Zeilennummern-Spalte.
                 HStack(spacing: 0) {
-                    ForEach(pane.documents.filter { visible.contains($0.id) }) { doc in tab(doc, cap: cap) }
+                    ForEach(indices.filter { docs.indices.contains($0) }.map { docs[$0] }) { doc in tab(doc, cap: cap) }
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.leading, leading)
@@ -176,30 +195,91 @@ private struct TabStrip: View {
                 Color.clear.onAppear { availableWidth = proxy.size.width }
                     .onChange(of: proxy.size.width) { _, width in availableWidth = width }
             })
+            // Trackpad (zwei Finger seitwärts) und Mausrad verschieben die Leiste.
+            .background(ScrollWheelCatcher { delta in
+                guard overflows else { return false }
+                scrollAccumulator += delta
+                if abs(scrollAccumulator) >= 24 {
+                    shift(scrollAccumulator < 0 ? 1 : -1)
+                    scrollAccumulator = 0
+                }
+                return true
+            })
             .overlay(alignment: .trailing) {
                 if overflows {
-                    // Nur die Tabs, die in der Zeile keinen Platz mehr haben.
-                    let hidden = pane.documents.filter { !visible.contains($0.id) }
-                    Menu {
-                        ForEach(hidden) { doc in
-                            Button(doc.name) {
-                                pane.activeID = doc.id
-                                workspace.focusedPaneID = pane.id
+                    HStack(spacing: 2) {
+                        Button { shift(-1) } label: { Image(systemName: "chevron.left") }
+                            .disabled(!canLeft)
+                            .accessibilityLabel(L("Tabs nach links"))
+                        Button { shift(1) } label: { Image(systemName: "chevron.right") }
+                            .disabled(!canRight)
+                            .accessibilityLabel(L("Tabs nach rechts"))
+                        // Alle Tabs, die gerade nicht in der Zeile stehen.
+                        let hidden = docs.indices.filter { !indices.contains($0) }.map { docs[$0] }
+                        Menu {
+                            ForEach(hidden) { doc in
+                                Button(doc.name) {
+                                    pane.activeID = doc.id
+                                    workspace.focusedPaneID = pane.id
+                                }
                             }
+                        } label: {
+                            Label("\(hidden.count)", systemImage: "list.bullet")
+                                .labelStyle(.titleAndIcon)
                         }
-                    } label: {
-                        Label("\(hidden.count)", systemImage: "chevron.down")
-                            .labelStyle(.titleAndIcon)
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .disabled(hidden.isEmpty)
+                        .accessibilityLabel(L("Weitere Tabs"))
                     }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
+                    .buttonStyle(.borderless)
                     .padding(.horizontal, 8)
                     .frame(height: 30)
                     .background(.bar)
-                    .accessibilityLabel(L("Weitere Tabs"))
                 }
             }
+            .onChange(of: pane.activeID) { _, _ in revealActive() }
+            .onChange(of: availableWidth) { _, _ in revealActive() }
+            .onChange(of: widths) { _, _ in revealActive() }
+            .onChange(of: pane.documents.count) { _, _ in
+                start = min(start, max(0, pane.documents.count - 1))
+                revealActive()
+            }
+    }
+}
+
+/// Fängt waagerechtes (und senkrechtes) Scrollen über der Tab-Leiste ab, ohne Klicks zu stören.
+private struct ScrollWheelCatcher: NSViewRepresentable {
+    let onScroll: (CGFloat) -> Bool
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.view = view
+        context.coordinator.monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            guard let view = context.coordinator.view, let window = view.window, event.window === window else { return event }
+            let point = view.convert(event.locationInWindow, from: nil)
+            guard view.bounds.contains(point) else { return event }
+            let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
+            let delta = abs(dx) >= abs(dy) ? dx : dy
+            return context.coordinator.onScroll(delta) ? nil : event
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) { context.coordinator.onScroll = onScroll }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        if let monitor = coordinator.monitor { NSEvent.removeMonitor(monitor) }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(onScroll) }
+
+    final class Coordinator {
+        weak var view: NSView?
+        var monitor: Any?
+        var onScroll: (CGFloat) -> Bool
+        init(_ onScroll: @escaping (CGFloat) -> Bool) { self.onScroll = onScroll }
     }
 }
 
