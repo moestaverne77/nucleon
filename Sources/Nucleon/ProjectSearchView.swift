@@ -81,38 +81,41 @@ struct ProjectSearchView: View {
 
             Divider()
 
-            if workspace.root == nil {
-                ContentUnavailableView(L("Kein Projekt"), systemImage: "folder",
-                                       description: Text(L("Öffne zuerst einen Ordner (⇧⌘O).")))
-            } else if matches.isEmpty {
-                ContentUnavailableView(options.query.isEmpty ? L("Suchbegriff eingeben") : (isSearching ? L("Suche läuft …") : L("Keine Treffer")),
-                                       systemImage: "magnifyingglass")
-            } else {
-                List {
-                    ForEach(grouped) { group in
-                        Section("\(workspace.relativePath(group.url))  ·  \(group.matches.count)") {
-                            ForEach(group.matches) { match in
-                                Button {
-                                    dismiss()
-                                    workspace.open(match.url, line: match.line)
-                                } label: {
-                                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                        Text("\(match.line)")
-                                            .monospacedDigit()
-                                            .foregroundStyle(.secondary)
-                                            .frame(width: 44, alignment: .trailing)
-                                        Text(match.text).lineLimit(1)
-                                        Spacer(minLength: 0)
+            Group {
+                if workspace.root == nil {
+                    ContentUnavailableView(L("Kein Projekt"), systemImage: "folder",
+                                           description: Text(L("Öffne zuerst einen Ordner (⇧⌘O).")))
+                } else if matches.isEmpty {
+                    ContentUnavailableView(options.query.isEmpty ? L("Suchbegriff eingeben") : (isSearching ? L("Suche läuft …") : L("Keine Treffer")),
+                                           systemImage: "magnifyingglass")
+                } else {
+                    List {
+                        ForEach(grouped) { group in
+                            Section("\(workspace.relativePath(group.url))  ·  \(group.matches.count)") {
+                                ForEach(group.matches) { match in
+                                    Button {
+                                        dismiss()
+                                        workspace.open(match.url, line: match.line)
+                                    } label: {
+                                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                            Text("\(match.line)")
+                                                .monospacedDigit()
+                                                .foregroundStyle(.secondary)
+                                                .frame(width: 44, alignment: .trailing)
+                                            Text(match.text).lineLimit(1)
+                                            Spacer(minLength: 0)
+                                        }
+                                        .contentShape(Rectangle())
                                     }
-                                    .contentShape(Rectangle())
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
+                    .listStyle(.plain)
                 }
-                .listStyle(.plain)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
             Divider()
             HStack {
