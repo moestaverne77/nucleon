@@ -552,8 +552,11 @@ final class FocusingTextView: NSTextView {
             if range.length > 0 { return NSIntersectionRange(fold, range).length == 0 }
             // Der Cursor am Ende der Kopfzeile (= Anfang des verborgenen Bereichs) darf stehen bleiben;
             // wer dort tippt, ändert aber den Block selbst und sieht ihn deshalb wieder.
+            // Ein Klick ans Zeilenende der gefalteten Kopfzeile setzt den Cursor oft ans *Ende* des verborgenen Blocks
+            // (er steht optisch hinter „{“, liegt im Text aber hinter dem letzten verborgenen Zeichen): auch dort aufklappen.
             let lower = editing ? fold.location : fold.location + 1
-            return !(range.location >= lower && range.location < NSMaxRange(fold))
+            let upper = editing ? NSMaxRange(fold) : NSMaxRange(fold) - 1
+            return !(range.location >= lower && range.location <= upper)
         }
         if remaining.count != folds.count {
             applyFolds(remaining)
