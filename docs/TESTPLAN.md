@@ -195,6 +195,17 @@ Einstellungen mit ⌘, öffnen. Jede Änderung wirkt sofort im offenen Editor.
 - [ ] **N4** Datei löschen, während sie in Nucleon offen ist; ⌘S. *Erwartet:* kein Absturz, Datei wird neu geschrieben oder Fehlermeldung.
 - [ ] **N5** 10 Minuten normal arbeiten (tippen, falten, teilen, suchen). *Erwartet:* kein Absturz, Speicher bleibt unauffällig.
 
+## O. Sandbox und Trinkgeld (nur Schema „Nucleon-AppStore“)
+
+- [ ] **O1** App starten, ⇧⌘O, einen Ordner wählen, Dateien öffnen, bearbeiten, sichern. *Erwartet:* alles geht; beim Sichern kein Fehler.
+- [ ] **O2** App beenden und neu starten. *Erwartet:* Projekt und offene Tabs sind wieder da (gemerkter Zugriff). Datei → Projekt erneut öffnen funktioniert.
+- [ ] **O3** Eine Datei außerhalb des Projekts per ⌘O öffnen, App neu starten. *Erwartet:* die Datei kommt zurück.
+- [ ] **O4** *Erwartet:* keine Git-Markierungen in der Randspalte; Bearbeiten → Auf GitHub öffnen funktioniert in einem Projekt mit `origin`.
+- [ ] **O5** Markdown-Vorschau (⌃⇧M). *Erwartet:* Text erscheint (nicht leer).
+- [ ] **O6** Datei im Finder löschen, in Nucleon ⌘S. *Erwartet:* Datei wird neu angelegt oder Fehlermeldung, kein Absturz.
+- [ ] **O7** Hilfe → Nucleon unterstützen. Mit StoreKit-Konfiguration: drei Stufen mit Preisen; Kauf (Testkauf) zeigt „Danke!“. Ohne Konfiguration: Hinweis „nur in der App-Store-Version“.
+- [ ] **O8** DMG-Version (Schema „Nucleon“): alles wie bisher, Git-Markierungen da, Einstellungen von Version 1.0.0 sind übernommen.
+
 ---
 
 ### Ergebnis melden

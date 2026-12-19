@@ -12,7 +12,7 @@
         { "description" : "Ein kleines Dankeschön", "displayName" : "Kleiner Kaffee", "locale" : "de" },
         { "description" : "A small thank you", "displayName" : "Small Coffee", "locale" : "en_US" }
       ],
-      "productID" : "io.github.moestaverne77.nucleon.tip.small",
+      "productID" : "de.moestaverne.Nucleon.tip.small",
       "referenceName" : "Kleiner Kaffee",
       "type" : "Consumable"
     },
@@ -24,7 +24,7 @@
         { "description" : "Ein Dankeschön", "displayName" : "Ein Kaffee", "locale" : "de" },
         { "description" : "A thank you", "displayName" : "A Coffee", "locale" : "en_US" }
       ],
-      "productID" : "io.github.moestaverne77.nucleon.tip.medium",
+      "productID" : "de.moestaverne.Nucleon.tip.medium",
       "referenceName" : "Ein Kaffee",
       "type" : "Consumable"
     },
@@ -36,7 +36,7 @@
         { "description" : "Ein großes Dankeschön", "displayName" : "Großer Kaffee", "locale" : "de" },
         { "description" : "A big thank you", "displayName" : "Large Coffee", "locale" : "en_US" }
       ],
-      "productID" : "io.github.moestaverne77.nucleon.tip.large",
+      "productID" : "de.moestaverne.Nucleon.tip.large",
       "referenceName" : "Großer Kaffee",
       "type" : "Consumable"
     }

@@ -13,6 +13,7 @@ gram = root / "Grammars" / "LICENSES"
 # (Name, wofür, Quelle, Datei)
 atom = "https://github.com/atom/"
 components = [
+    ("Nucleon", "Diese App", "https://github.com/moestaverne77/nucleon", root / "LICENSE"),
     ("Atom", "Vorbild für Menüs, Einstellungen und Bedienung", atom + "atom", docs / "atom.LICENSE"),
     ("Atom language-javascript", "Snippets (JavaScript)", atom + "language-javascript", docs / "atom-language-javascript.LICENSE"),
     ("Atom language-python", "Snippets (Python)", atom + "language-python", docs / "atom-language-python.LICENSE"),
@@ -40,7 +41,7 @@ for name, repo in grammars:
     components.append((f"tree-sitter-{name}", "Grammatik und Hervorhebungsregeln (" + name + ")",
                        "https://github.com/" + repo, gram / f"{name}.LICENSE"))
 
-intro = """Nucleon enthält oder verwendet die folgenden Werke Dritter. Ihre Lizenzen verlangen, dass der
+intro = """Nucleon steht unter der MIT-Lizenz (Text unten). Es enthält oder verwendet außerdem die folgenden Werke Dritter. Ihre Lizenzen verlangen, dass der
 Urheberrechtsvermerk und der Lizenztext mitgeliefert werden. Das geschieht hier.
 
 Nucleon ist unabhängig von Atom, GitHub und BBEdit. Die Namen werden nur zur Beschreibung der Herkunft genannt.

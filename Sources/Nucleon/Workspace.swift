@@ -83,6 +83,13 @@ final class Workspace {
     }
 
     func openFolder(_ url: URL) {
+        // Sandbox: ein Ordner aus „Zuletzt geöffnet“ braucht seinen gemerkten Zugriff, ein frisch gewählter wird jetzt gemerkt.
+        Bookmarks.restore(url.path)
+        Bookmarks.remember(url)
+        if Sandbox.isActive && !FileManager.default.isReadableFile(atPath: url.path) {
+            errorMessage = L("Nucleon darf „%@“ nicht mehr lesen. Wähle den Ordner bitte über Datei → Ordner öffnen erneut.", url.lastPathComponent)
+            return
+        }
         let dirty = documents.filter(\.isDirty)
         if !dirty.isEmpty && !confirmClose(dirty) { return }
         root = url
@@ -127,6 +134,7 @@ final class Workspace {
             pane.documents.append(shared)
             pane.activeID = shared.id
         } else {
+            Bookmarks.remember(url)
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             if size > 200_000_000 {
                 errorMessage = L("„%@“ ist größer als 200 MB und wird nicht geöffnet.", url.lastPathComponent)
@@ -513,6 +521,7 @@ final class Workspace {
     }
 
     func restore(_ snapshot: Snapshot) {
+        if let path = snapshot.root { Bookmarks.restore(path) }
         if let path = snapshot.root, FileManager.default.fileExists(atPath: path) {
             root = URL(fileURLWithPath: path)
             tree = FileNode.scan(URL(fileURLWithPath: path))
@@ -522,7 +531,7 @@ final class Workspace {
         func build(_ node: Node) -> PaneLayout {
             guard let orientation = node.orientation else {
                 let pane = Pane()
-                for path in node.files where FileManager.default.fileExists(atPath: path) {
+                for path in node.files where Bookmarks.restore(path) && FileManager.default.fileExists(atPath: path) {
                     let doc: Document
                     if let known = cache[path] { doc = known }
                     else if let loaded = try? Document(url: URL(fileURLWithPath: path)) {

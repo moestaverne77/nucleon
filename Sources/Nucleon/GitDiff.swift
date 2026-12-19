@@ -5,7 +5,8 @@ enum GitDiff {
     private static let gitPath = "/usr/bin/git"
 
     static func marks(for url: URL, completion: @escaping ([Int: Document.GitMark]) -> Void) {
-        guard FileManager.default.isExecutableFile(atPath: gitPath) else { return }
+        // In der Sandbox darf Nucleon `git` nicht starten: dort gibt es keine Markierungen in der Randspalte.
+        guard !Sandbox.isActive, FileManager.default.isExecutableFile(atPath: gitPath) else { return }
         DispatchQueue.global(qos: .utility).async {
             let result = run(url)
             DispatchQueue.main.async { completion(result) }
@@ -14,7 +15,7 @@ enum GitDiff {
 
     /// Führt `git` aus und gibt die getrimmte Ausgabe zurück (`nil` bei Fehler).
     static func git(_ arguments: [String], in directory: URL) -> String? {
-        guard FileManager.default.isExecutableFile(atPath: gitPath) else { return nil }
+        guard !Sandbox.isActive, FileManager.default.isExecutableFile(atPath: gitPath) else { return nil }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: gitPath)
         process.arguments = ["-C", directory.path] + arguments
@@ -33,9 +34,18 @@ enum GitDiff {
     /// Link auf die Datei bei GitHub (Branch oder Commit, optional mit Zeile).
     static func githubURL(for file: URL, line: Int?) -> URL? {
         let directory = file.deletingLastPathComponent()
-        guard var remote = git(["remote", "get-url", "origin"], in: directory),
-              let top = git(["rev-parse", "--show-toplevel"], in: directory),
-              let branch = git(["rev-parse", "--abbrev-ref", "HEAD"], in: directory) else { return nil }
+        var found: (remote: String, top: String, branch: String)?
+        if let remote = git(["remote", "get-url", "origin"], in: directory),
+           let top = git(["rev-parse", "--show-toplevel"], in: directory),
+           let branch = git(["rev-parse", "--abbrev-ref", "HEAD"], in: directory) {
+            found = (remote, top, branch)
+        } else {
+            found = nativeInfo(from: directory)   // ohne `git` (Sandbox oder keine Entwicklerwerkzeuge)
+        }
+        guard let found else { return nil }
+        var remote = found.remote
+        let top = found.top
+        let branch = found.branch
 
         if remote.hasPrefix("git@github.com:") { remote = "https://github.com/" + remote.dropFirst("git@github.com:".count) }
         else if remote.hasPrefix("ssh://git@github.com/") { remote = "https://github.com/" + remote.dropFirst("ssh://git@github.com/".count) }
@@ -48,6 +58,38 @@ enum GitDiff {
         }.joined(separator: "/")
         let ref = branch == "HEAD" ? (git(["rev-parse", "HEAD"], in: directory) ?? branch) : branch
         return URL(string: "\(remote)/blob/\(ref)/\(encoded)" + (line.map { "#L\($0)" } ?? ""))
+    }
+
+    /// Liest Remote und Branch direkt aus `.git/config` und `.git/HEAD`, ohne `git` zu starten.
+    private static func nativeInfo(from directory: URL) -> (remote: String, top: String, branch: String)? {
+        var dir = directory.standardizedFileURL
+        var gitDir: URL?
+        for _ in 0..<40 {
+            let candidate = dir.appendingPathComponent(".git", isDirectory: true)
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: candidate.path, isDirectory: &isDir), isDir.boolValue { gitDir = candidate; break }
+            let parent = dir.deletingLastPathComponent()
+            if parent.path == dir.path { break }
+            dir = parent
+        }
+        guard let gitDir,
+              let config = try? String(contentsOf: gitDir.appendingPathComponent("config"), encoding: .utf8),
+              let head = try? String(contentsOf: gitDir.appendingPathComponent("HEAD"), encoding: .utf8) else { return nil }
+
+        var inOrigin = false
+        var remote: String?
+        for raw in config.split(separator: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("[") { inOrigin = line.replacingOccurrences(of: " ", with: "") == "[remote\"origin\"]" }
+            else if inOrigin, line.hasPrefix("url") {
+                let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+                if parts.count == 2, parts[0] == "url" { remote = parts[1]; break }
+            }
+        }
+        let trimmedHead = head.trimmingCharacters(in: .whitespacesAndNewlines)
+        let branch = trimmedHead.hasPrefix("ref: refs/heads/") ? String(trimmedHead.dropFirst("ref: refs/heads/".count)) : trimmedHead
+        guard let remote, !branch.isEmpty else { return nil }
+        return (remote, dir.path, branch)
     }
 
     private static func run(_ url: URL) -> [Int: Document.GitMark] {

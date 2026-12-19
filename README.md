@@ -15,7 +15,7 @@ gebaut mit SwiftUI/AppKit nach den Regeln aus `macos-golden-gate-design`.
 Requires macOS 14 or newer · Universal (Apple Silicon and Intel) · English and German.
 Download the latest `.dmg` from the Releases page, drag Nucleon to Applications, and start it.
 
-Eigene Builds und Veröffentlichen: [docs/RELEASE.md](docs/RELEASE.md). Testplan: [docs/TESTPLAN.md](docs/TESTPLAN.md).
+Eigene Builds und Veröffentlichen: [docs/RELEASE.md](docs/RELEASE.md); Mac App Store: [docs/APPSTORE.md](docs/APPSTORE.md). Testplan: [docs/TESTPLAN.md](docs/TESTPLAN.md).
 
 > Status: Version 1.0. Der Funktionsumfang steht im [Testplan](docs/TESTPLAN.md) und ist darin durchgeprüft.
 > Fehler bitte als [Issue](https://github.com/moestaverne77/nucleon/issues/new) melden.
@@ -143,6 +143,7 @@ Grammatik. Alle anderen Sprachen nutzen weiter die Regex-Färbung.
 
 ## Lizenzen
 
+Nucleon steht unter der [MIT-Lizenz](LICENSE).
 Nucleon nutzt Snippets und Farbschemata aus Atom (MIT), Tree-sitter und dessen Grammatiken (MIT) sowie SwiftTreeSitter (BSD-3).
 Die vollständigen Lizenztexte stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) und in der App unter *Hilfe → Lizenzen und Danksagung …*.
 Die Datei wird mit `python3 scripts/make_notices.py` aus `docs/licenses/` und `Grammars/LICENSES/` erzeugt.

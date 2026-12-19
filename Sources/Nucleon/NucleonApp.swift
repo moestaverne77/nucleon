@@ -4,7 +4,10 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var launched = false
 
-    func applicationWillFinishLaunching(_ notification: Notification) { installOpenHandler() }
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        LegacyMigration.runOnce()
+        installOpenHandler()
+    }
 
     /// SwiftUI reicht bei mehreren gleichzeitig geöffneten Dateien nur die erste weiter. Deshalb nehmen wir das
     /// Apple-Event „Dokumente öffnen“ selbst an und bekommen so alle Dateien auf einmal.
