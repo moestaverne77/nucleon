@@ -33,7 +33,7 @@ Archivieren für den Store: Schema `Nucleon-AppStore` → *Product → Archive* 
    - `de.moestaverne.Nucleon.tip.small` (Kleiner Kaffee)
    - `de.moestaverne.Nucleon.tip.medium` (Ein Kaffee)
    - `de.moestaverne.Nucleon.tip.large` (Großer Kaffee)
-3. Preise, Beschreibung, Screenshots, Kategorie, Altersfreigabe, Datenschutz-URL und App-Datenschutz (Nucleon sammelt nichts) eintragen.
+3. Den Store-Eintrag ausfüllen, siehe unten „Store-Eintrag (Vorschlag)“.
 4. Exportvorschriften: `ITSAppUsesNonExemptEncryption` steht auf `false`.
 5. In Name, Untertitel und Stichwörtern weder „Atom“ noch „BBEdit“ verwenden.
 6. Die Käufe müssen mit der ersten Version zur Prüfung eingereicht werden.
@@ -44,3 +44,39 @@ Archivieren für den Store: Schema `Nucleon-AppStore` → *Product → Archive* 
 - Eigene Themes und Snippets liegen im Container der App (`~/Library/Containers/de.moestaverne.Nucleon/Data/.nucleon/`), nicht in deinem Home-Ordner.
 - Ein Projekt aus „Zuletzt geöffnet“, für das kein Zugriff gemerkt ist, muss einmal neu gewählt werden.
 - `Privacy`-Manifest (`Config/PrivacyInfo.xcprivacy`): die angegebenen Gründe für `UserDefaults` und Dateizeitstempel sind nicht gegen Apples Liste geprüft.
+
+## Store-Eintrag (Vorschlag, nach dem Muster von Regal)
+
+| Feld | Vorschlag |
+| --- | --- |
+| Name | Nucleon (vorher prüfen, ob der Name im Store frei ist) |
+| Untertitel (max. 30) | Texteditor für den Mac |
+| Kategorie | Entwicklerwerkzeuge |
+| Schlüsselwörter (max. 100) | `Editor,Texteditor,Code,Quelltext,Markdown,Entwickler,Syntax,Programmieren,Notizen,Snippets,Git` |
+| Support-URL | `https://github.com/moestaverne77/nucleon` |
+| Marketing-URL | `https://github.com/moestaverne77/nucleon` |
+| Datenschutz-URL | `https://github.com/moestaverne77/nucleon/blob/main/PRIVACY.md` |
+| Copyright | `2026 Moritz Hertel` |
+| Version | 1.0 |
+| Altersfreigabe | 4+ (keine bedenklichen Inhalte, kein freier Webzugang) |
+| App-Datenschutz | „Daten werden nicht erhoben“ |
+| Preis | kostenlos, mit drei Trinkgeld-Käufen |
+
+**Wichtig:** Support-, Marketing- und Datenschutz-URL müssen für Apple und alle Nutzer **öffentlich erreichbar** sein.
+Das Repository muss dafür öffentlich sein (oder die Seiten liegen woanders). Solange es privat ist, laufen die Links ins Leere.
+
+**Beschreibung (Deutsch):**
+Nucleon ist ein schneller, nativer Texteditor für den Mac. Öffne einzelne Dateien oder ganze Ordner als Projekt, arbeite mit Tabs
+und geteilten Bereichen, falte Code, suche im ganzen Projekt und färbe Quelltext in vielen Sprachen ein. Dazu gibt es
+Mehrfachauswahl, Snippets, Markdown-Vorschau, Farbschemata, Zeilen- und Textwerkzeuge und einen Vergleich von Dateien.
+Nucleon ist kostenlos und quelloffen (MIT). Es sammelt keine Daten. Wenn es dir gefällt, kannst du die Entwicklung mit einem Trinkgeld unterstützen; dafür wird nichts freigeschaltet.
+
+**Description (English):**
+Nucleon is a fast, native text editor for the Mac. Open single files or whole folders as a project, work with tabs and split panes,
+fold code, search the whole project and get syntax colouring for many languages. It also offers multiple cursors, snippets, a Markdown preview,
+colour schemes, line and text tools and a file comparison. Nucleon is free and open source (MIT) and collects no data.
+If you like it, you can support its development with an optional tip; nothing is unlocked by it.
+
+**Hinweise für das App-Review:** Die App öffnet beliebige Dateien über Öffnen-Dialog, Drag-and-drop und „Öffnen mit“ (Sandbox mit
+vom Nutzer gewählten Dateien und Bookmarks). Die Netzwerkberechtigung ist für die Markdown-Vorschau (WebKit) und das Trinkgeld (StoreKit) gesetzt.
+Die Käufe sind reines Trinkgeld und schalten keine Funktion frei.
