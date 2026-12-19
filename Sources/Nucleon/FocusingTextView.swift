@@ -93,6 +93,7 @@ final class FocusingTextView: NSTextView {
     var snippetExtension = ""
     private var session: SnippetSession?
 
+    var showsInvisibles = false { didSet { if oldValue != showsInvisibles { needsDisplay = true } } }
     var wrapGuideColumn = 0 { didSet { if oldValue != wrapGuideColumn { needsDisplay = true } } }
 
     override func becomeFirstResponder() -> Bool {
@@ -413,8 +414,46 @@ final class FocusingTextView: NSTextView {
 
     // MARK: Wrap-Guide und Faltungsmarken
 
+    /// Leerzeichen (·), Tabulatoren (→) und Zeilenenden (¬) in gedämpfter Textfarbe.
+    private func drawInvisibles(in dirtyRect: NSRect) {
+        guard showsInvisibles, let layout = layoutManager, let container = textContainer, let font else { return }
+        let origin = textContainerOrigin
+        let local = dirtyRect.offsetBy(dx: -origin.x, dy: -origin.y)
+        let glyphs = layout.glyphRange(forBoundingRect: local, in: container)
+        let chars = layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        let ns = string as NSString
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: (insertionPointColor ?? NSColor.labelColor).withAlphaComponent(0.3),
+        ]
+        var index = chars.location
+        while index < NSMaxRange(chars) && index < ns.length {
+            let c = ns.character(at: index)
+            let mark: String?
+            switch c {
+            case 32: mark = "·"
+            case 9: mark = "→"
+            case 10: mark = "¬"
+            case 0xA0: mark = "°"
+            default: mark = nil
+            }
+            if let mark {
+                let glyph = layout.glyphIndexForCharacter(at: index)
+                if layout.propertyForGlyph(at: glyph) != .null {
+                    let rect = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+                    let size = (mark as NSString).size(withAttributes: attributes)
+                    let x = c == 10 ? rect.minX : rect.minX + max(0, (rect.width - size.width) / 2)
+                    (mark as NSString).draw(at: NSPoint(x: x + origin.x, y: rect.minY + origin.y + (rect.height - size.height) / 2),
+                                            withAttributes: attributes)
+                }
+            }
+            index += 1
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        drawInvisibles(in: dirtyRect)
         drawExtraCarets()
         if wrapGuideColumn > 0, let font {
             let advance = ("M" as NSString).size(withAttributes: [.font: font]).width

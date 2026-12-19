@@ -84,8 +84,8 @@ struct EditorTextView: NSViewRepresentable {
         tv.wrapGuideColumn = max(0, wrapGuideColumn)
         context.coordinator.matchBrackets = matchBrackets
         if tv.isContinuousSpellCheckingEnabled != spellCheck { tv.isContinuousSpellCheckingEnabled = spellCheck }
-        tv.layoutManager?.showsInvisibleCharacters = showInvisibles
-        tv.layoutManager?.showsControlCharacters = showInvisibles
+        // Unsichtbare Zeichen zeichnet die Ansicht selbst (der Systemweg malt sie in dunklem Grau, auf dunklem Grund kaum zu sehen).
+        tv.showsInvisibles = showInvisibles
 
         // Schrift, Zeilenhöhe, Tabbreite und Farbschema nur neu setzen, wenn sich etwas geändert hat.
         let theme = Theme.current
