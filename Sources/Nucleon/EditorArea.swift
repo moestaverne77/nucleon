@@ -170,18 +170,27 @@ private struct TabStrip: View {
             .frame(height: 30)
             .overlay(alignment: .leading) {
                 // Sichtbare Tabs; der Tab beginnt an der Trennlinie der Zeilennummern-Spalte.
-                // Der nächste Tab schaut zur Hälfte herein und wird an den Pfeilen abgeschnitten.
+                // Der nächste Tab schaut rechts zur Hälfte herein und wird an den Pfeilen abgeschnitten;
+                // links schaut der vorherige in den freien Raum neben der Zeilennummern-Spalte.
                 let shown = overflows && canRight ? indices + [(indices.last ?? 0) + 1] : indices
+                let previous: Document? = canLeft && (indices.first ?? 0) > 0 ? docs[(indices.first ?? 0) - 1] : nil
+                let previousWidth = previous.map { min(widths[$0.id] ?? 0, cap) } ?? 0
                 HStack(spacing: 0) {
+                    if let previous { tab(previous, cap: cap) }
                     ForEach(shown.filter { docs.indices.contains($0) }.map { docs[$0] }) { doc in tab(doc, cap: cap) }
                 }
                 .fixedSize(horizontal: true, vertical: false)
+                .offset(x: -previousWidth)
                 .padding(.leading, leading)
                 .frame(width: overflows ? max(0, availableWidth - controlsWidth) : nil, alignment: .leading)
                 .clipped()
                 // Weicher Rand statt harter Kante, wo der angeschnittene Tab unter den Pfeilen endet.
                 .mask {
                     HStack(spacing: 0) {
+                        if overflows && canLeft {
+                            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: 40)
+                        }
                         Rectangle()
                         if overflows && canRight {
                             LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
