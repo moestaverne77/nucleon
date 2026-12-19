@@ -35,7 +35,7 @@ struct DiffView: View {
                 if changeCount == 0 {
                     ContentUnavailableView(L("Keine Unterschiede"), systemImage: "checkmark.circle")
                 } else {
-                    ScrollView([.vertical, .horizontal]) {
+                    ScrollView(.vertical) {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(visible) { line in row(line) }
                         }
@@ -66,7 +66,7 @@ struct DiffView: View {
             Text(line.oldNumber.map(String.init) ?? "").frame(width: 44, alignment: .trailing).foregroundStyle(.tertiary)
             Text(line.newNumber.map(String.init) ?? "").frame(width: 44, alignment: .trailing).foregroundStyle(.tertiary)
             Text(line.kind == .added ? "+" : (line.kind == .removed ? "−" : " ")).frame(width: 12)
-            Text(line.text.isEmpty ? " " : line.text).textSelection(.enabled)
+            Text(line.text.isEmpty ? " " : line.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
         }
         .font(.system(.body, design: .monospaced))
