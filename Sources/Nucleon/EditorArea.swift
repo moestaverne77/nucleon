@@ -41,6 +41,7 @@ private func textColumnInset(showsLineNumbers: Bool, fontSize: Double, lines: In
 
 struct PaneView: View {
     @Environment(Workspace.self) private var workspace
+    @Environment(\.openWindow) private var openWindow
     let pane: Pane
 
     private var isFocused: Bool { workspace.focusedPaneID == pane.id }
@@ -73,6 +74,10 @@ struct PaneView: View {
                     Text(L("Wähle eine Datei in der Seitenleiste oder drücke ⌘P."))
                 } actions: {
                     Button(L("Datei öffnen …")) { workspace.openDialog() }
+                    if !TipJar.shared.products.isEmpty {
+                        Button(L("Nucleon unterstützen"), systemImage: "heart") { openWindow(id: "support") }
+                            .buttonStyle(.link)
+                    }
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { workspace.focusedPaneID = pane.id }

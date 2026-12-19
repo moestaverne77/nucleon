@@ -7,6 +7,8 @@ struct ContentView: View {
     @State private var workspace = Workspace()
     @SceneStorage("workspaceState") private var savedState = ""
     @State private var restored = false
+    @State private var tips = TipJar.shared
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var ws = workspace
@@ -25,6 +27,11 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                // Trinkgeld: nur wenn es Produkte gibt (App-Store-Version), sonst würde der Knopf ins Leere führen.
+                if !tips.products.isEmpty {
+                    Button(L("Nucleon unterstützen"), systemImage: "heart") { openWindow(id: "support") }
+                        .help(L("Nucleon unterstützen"))
+                }
                 Button(L("Datei öffnen"), systemImage: "magnifyingglass") { workspace.palette = .files }
                     .help(L("Datei öffnen (⌘P)"))
                 Button(L("Inspektor"), systemImage: "sidebar.trailing") { workspace.showsInspector.toggle() }
@@ -71,6 +78,7 @@ struct ContentView: View {
         .focusedSceneValue(workspace)
         .background(WindowAccessor { window in track(window) })
         .onAppear(perform: restoreState)
+        .task { await tips.load() }
         // Dateibaum nachladen, wenn man aus einer anderen App zurückkommt (Dateien können sich geändert haben).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             workspace.reloadTree()

@@ -204,6 +204,7 @@ Einstellungen mit ⌘, öffnen. Jede Änderung wirkt sofort im offenen Editor.
 - [ ] **O5** Markdown-Vorschau (⌃⇧M). *Erwartet:* Text erscheint (nicht leer).
 - [ ] **O6** Datei im Finder löschen, in Nucleon ⌘S. *Erwartet:* Datei wird neu angelegt oder Fehlermeldung, kein Absturz.
 - [ ] **O7** Hilfe → Nucleon unterstützen. Mit StoreKit-Konfiguration: drei Stufen mit Preisen; Kauf (Testkauf) zeigt „Danke!“. Ohne Konfiguration: Hinweis „nur in der App-Store-Version“.
+- [ ] **O7a** Herz-Symbol in der Fensterleiste und Link „Nucleon unterstützen“ auf dem leeren Startbildschirm: nur in der Store-Fassung mit StoreKit-Konfiguration sichtbar, öffnen das Trinkgeld-Fenster. In der DMG-Version (Schema „Nucleon“) fehlen beide.
 - [ ] **O8** DMG-Version (Schema „Nucleon“): alles wie bisher, Git-Markierungen da, Einstellungen von Version 1.0.0 sind übernommen.
 
 ---
