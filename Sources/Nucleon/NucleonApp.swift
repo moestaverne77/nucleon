@@ -334,9 +334,9 @@ struct NucleonCommands: Commands {
             Button(L("Alle Vorkommen auswählen")) { EditorActions.selectAllOccurrences() }
                 .keyboardShortcut("a", modifiers: [.command, .option])
             Button(L("Auswahl darüber hinzufügen")) { EditorActions.addSelection(above: true) }
-                .keyboardShortcut(.upArrow, modifiers: [.control, .shift])
+                .keyboardShortcut(.upArrow, modifiers: [.option, .shift, .command])
             Button(L("Auswahl darunter hinzufügen")) { EditorActions.addSelection(above: false) }
-                .keyboardShortcut(.downArrow, modifiers: [.control, .shift])
+                .keyboardShortcut(.downArrow, modifiers: [.option, .shift, .command])
             Button(L("Einzelne Auswahl")) { EditorActions.consolidateSelections() }
             Button(L("Auswahl in Zeilen teilen")) { EditorActions.splitSelectionIntoLines() }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
