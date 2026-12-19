@@ -237,7 +237,9 @@ final class Workspace {
                 errorMessage = L("Der Text lässt sich nicht in %@ speichern.", doc.encodingName)
                 return
             }
+            let existed = FileManager.default.fileExists(atPath: url.path)
             try data.write(to: url, options: .atomic)
+            if !existed { reloadTree() }
             doc.diskDate = Document.modificationDate(of: url)
             doc.isDirty = false
             Recovery.discard(doc)
