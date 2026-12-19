@@ -102,6 +102,15 @@ private struct EditorSettings: View {
         return names.sorted()
     }
 
+    private var wrapMode: Binding<String> {
+        Binding(
+            get: { !wrapLines ? "off" : (wrapAtPreferred ? "column" : "window") },
+            set: { mode in
+                wrapLines = mode != "off"
+                wrapAtPreferred = mode == "column"
+            })
+    }
+
     var body: some View {
         Form {
             Section(L("Schrift")) {
@@ -125,10 +134,13 @@ private struct EditorSettings: View {
                 Toggle(L("Einrückung bei neuer Zeile übernehmen"), isOn: $autoIndent)
             }
             Section(L("Zeilen")) {
-                Toggle(L("Zeilen umbrechen"), isOn: $wrapLines)
-                Toggle(L("Bei bevorzugter Zeilenlänge umbrechen"), isOn: $wrapAtPreferred).disabled(!wrapLines)
+                Picker(L("Zeilenumbruch"), selection: wrapMode) {
+                    Text(L("Aus")).tag("off")
+                    Text(L("Am Fensterrand")).tag("window")
+                    Text(L("Bei bevorzugter Zeilenlänge")).tag("column")
+                }
                 NumberStepper(title: L("Bevorzugte Zeilenlänge"), value: intBinding($preferredLength), range: 20...400)
-                    .disabled(!wrapLines || !wrapAtPreferred)
+                    .disabled(!(wrapLines && wrapAtPreferred))
                 NumberStepper(title: L("Hilfslinie bei Spalte"), value: intBinding($guideColumn), range: 0...400, zeroLabel: L("aus"))
                 Toggle(L("Zeilennummern anzeigen"), isOn: $showLineNumbers)
                 Toggle(L("Git-Änderungen in der Randspalte"), isOn: $showGitMarks)
