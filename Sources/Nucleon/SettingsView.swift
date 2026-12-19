@@ -22,8 +22,22 @@ private struct GeneralSettings: View {
     @AppStorage("cursorPositionFormat") private var positionFormat = "%L:%C"
     @State private var themes = Theme.all()
 
+    @State private var tips = TipJar.shared
+    @Environment(\.openWindow) private var openWindow
+
     var body: some View {
         Form {
+            // Trinkgeld ganz oben, nur wenn es Produkte gibt (App-Store-Version).
+            if !tips.products.isEmpty {
+                Section {
+                    LabeledContent {
+                        Button(L("Nucleon unterstützen …")) { openWindow(id: "support") }
+                    } label: {
+                        Label(L("Gefällt dir Nucleon?"), systemImage: "heart.fill")
+                            .foregroundStyle(.pink)
+                    }
+                }
+            }
             Section(L("Darstellung")) {
                 Picker(L("Sprache"), selection: Binding(get: { Localizer.shared.preference },
                                                          set: { Localizer.shared.preference = $0 })) {
