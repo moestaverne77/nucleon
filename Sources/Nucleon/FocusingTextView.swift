@@ -145,11 +145,13 @@ final class FocusingTextView: NSTextView {
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
         if !internalSelection, !extraCarets.isEmpty { extraCarets = []; needsDisplay = true }
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if !currentFolds.isEmpty { ranges.forEach { unfoldIntersecting($0.rangeValue) } }
     }
 
     override func setSelectedRange(_ charRange: NSRange, affinity: NSSelectionAffinity, stillSelecting: Bool) {
         if !internalSelection, !extraCarets.isEmpty { extraCarets = []; needsDisplay = true }
         super.setSelectedRange(charRange, affinity: affinity, stillSelecting: stillSelecting)
+        unfoldIntersecting(charRange)
     }
 
     override func didChangeText() {
@@ -534,6 +536,28 @@ final class FocusingTextView: NSTextView {
     }
 
     var currentFolds: [NSRange] { foldingLayout?.folds ?? [] }
+
+    /// Faltet auf, was von `range` berührt wird: Eine Auswahl oder Änderung mitten in verborgenem Text
+    /// (Suche, die dort trifft; Tippen) soll sichtbar sein und nichts Unsichtbares verändern.
+    private func unfoldIntersecting(_ range: NSRange) {
+        let folds = currentFolds
+        guard !folds.isEmpty else { return }
+        let remaining = folds.filter { fold in
+            if range.length > 0 { return NSIntersectionRange(fold, range).length == 0 }
+            return !(range.location > fold.location && range.location < NSMaxRange(fold))
+        }
+        if remaining.count != folds.count { applyFolds(remaining) }
+    }
+
+    override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
+        unfoldIntersecting(affectedCharRange)
+        return super.shouldChangeText(in: affectedCharRange, replacementString: replacementString)
+    }
+
+    override func shouldChangeText(inRanges affectedRanges: [NSValue], replacementStrings: [String]?) -> Bool {
+        affectedRanges.forEach { unfoldIntersecting($0.rangeValue) }
+        return super.shouldChangeText(inRanges: affectedRanges, replacementStrings: replacementStrings)
+    }
 
     func toggleFold(atLine line: Int) {
         guard let region = foldRegions().first(where: { $0.headerLine == line }) else { return }
