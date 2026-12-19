@@ -539,23 +539,26 @@ final class FocusingTextView: NSTextView {
 
     /// Faltet auf, was von `range` berührt wird: Eine Auswahl oder Änderung mitten in verborgenem Text
     /// (Suche, die dort trifft; Tippen) soll sichtbar sein und nichts Unsichtbares verändern.
-    private func unfoldIntersecting(_ range: NSRange) {
+    private func unfoldIntersecting(_ range: NSRange, editing: Bool = false) {
         let folds = currentFolds
         guard !folds.isEmpty else { return }
         let remaining = folds.filter { fold in
             if range.length > 0 { return NSIntersectionRange(fold, range).length == 0 }
-            return !(range.location > fold.location && range.location < NSMaxRange(fold))
+            // Der Cursor am Ende der Kopfzeile (= Anfang des verborgenen Bereichs) darf stehen bleiben;
+            // wer dort tippt, ändert aber den Block selbst und sieht ihn deshalb wieder.
+            let lower = editing ? fold.location : fold.location + 1
+            return !(range.location >= lower && range.location < NSMaxRange(fold))
         }
         if remaining.count != folds.count { applyFolds(remaining) }
     }
 
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
-        unfoldIntersecting(affectedCharRange)
+        unfoldIntersecting(affectedCharRange, editing: true)
         return super.shouldChangeText(in: affectedCharRange, replacementString: replacementString)
     }
 
     override func shouldChangeText(inRanges affectedRanges: [NSValue], replacementStrings: [String]?) -> Bool {
-        affectedRanges.forEach { unfoldIntersecting($0.rangeValue) }
+        affectedRanges.forEach { unfoldIntersecting($0.rangeValue, editing: true) }
         return super.shouldChangeText(inRanges: affectedRanges, replacementStrings: replacementStrings)
     }
 
