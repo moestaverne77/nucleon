@@ -78,7 +78,7 @@ Vor dem Start unter Einstellungen → Allgemein „Auf Standardwerte zurücksetz
 - [ ] **E1** `sample.js`: ⌘D auf „name“ mehrmals, dann tippen. *Erwartet:* alle markierten Vorkommen ändern sich gleichzeitig; ⌥⌘A wählt alle.
 - [ ] **E2** ⌃⌥⌘↓ / ⌃⌥⌘↑. *Erwartet:* weiterer Cursor darunter/darüber.
 - [ ] **E3** ⌃⌘↑ / ↓ verschiebt eine Zeile, ⇧⌘D dupliziert, ⌃⇧K löscht, ⌘J verbindet Zeilen.
-- [ ] **E4** ⌘/ in `sample.js` (`//`), in `sample.py` (`#`), in `sample.cfg` (kein Eintrag, Menü ausgegraut).
+- [ ] **E4** ⌥⌘C in `sample.js` (`//`), in `sample.py` (`#`), in `sample.cfg` (kein Eintrag, Menü ausgegraut).
 - [ ] **E5** `tabs.txt`/`spaces.txt`: mehrere Zeilen markieren, Tab / ⇧Tab. *Erwartet:* alle markierten Zeilen werden ein- bzw. ausgerückt.
 - [ ] **E6** Tab in einer leeren Zeile (Vorgabe: Leerzeichen, Tab-Länge 2). *Erwartet:* zwei Leerzeichen bzw. bis zur nächsten Tabstopp-Spalte.
 - [ ] **E7** In `tabs.txt` Tab drücken. *Erwartet (Tab-Typ „Automatisch“):* es wird ein Tabulator eingefügt (die Datei nutzt Tabs).

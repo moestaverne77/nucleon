@@ -48,7 +48,7 @@ Das Projekt wird nicht eingecheckt; Änderungen an Einstellungen gehören in `pr
 | ⌘S / ⇧⌘S / ⌥⌘S | Speichern / Speichern unter / Alle sichern |
 | ⌘W / ⇧⌘W | Tab schließen / Fenster schließen |
 | ⇧⌘T | Zuletzt geschlossenes Objekt öffnen |
-| ⌘/ | Kommentar umschalten |
+| ⌥⌘C | Kommentar umschalten |
 | ⌘] / ⌘[ | Einrücken / Ausrücken |
 | ⌃⌘↑ / ⌃⌘↓ | Zeile verschieben |
 | ⇧⌘D / ⌃⇧K / ⌘J | Zeilen duplizieren / löschen / verbinden |

@@ -203,7 +203,7 @@ struct NucleonCommands: Commands {
             Button(L("Kommentar umschalten")) {
                 if let prefix = commentPrefix { EditorActions.toggleComment(prefix: prefix) }
             }
-            .keyboardShortcut("/")
+            .keyboardShortcut("c", modifiers: [.command, .option])
             .disabled(commentPrefix == nil)
 
             Divider()

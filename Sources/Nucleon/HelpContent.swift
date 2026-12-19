@@ -118,7 +118,7 @@ enum HelpContent {
         **Zeilen**
         - ⌃⌘↑ und ⌃⌘↓ verschieben Zeilen, ⇧⌘D dupliziert, ⌃⇧K löscht, ⌘J verbindet.
         - ⌘] und ⌘[ rücken ein und aus. Tab mit mehreren markierten Zeilen rückt ebenfalls ein.
-        - ⌘/ schaltet Kommentare um.
+        - ⌥⌘C schaltet Kommentare um.
 
         **Automatik** (in den Einstellungen abschaltbar)
         - Klammern und Anführungszeichen schließen sich selbst; eine Auswahl wird beim Tippen einer Klammer eingefasst.
@@ -141,7 +141,7 @@ enum HelpContent {
         **Lines**
         - ⌃⌘↑ and ⌃⌘↓ move lines, ⇧⌘D duplicates, ⌃⇧K deletes, ⌘J joins.
         - ⌘] and ⌘[ indent and outdent. Tab with several lines selected indents as well.
-        - ⌘/ toggles comments.
+        - ⌥⌘C toggles comments.
 
         **Automatic behavior** (can be turned off in Settings)
         - Brackets and quotes close themselves; a selection is wrapped when you type a bracket.
@@ -264,7 +264,7 @@ enum HelpContent {
         - ⌘W Tab schließen · ⇧⌘W Fenster schließen · ⇧⌘T Zuletzt geschlossenes öffnen
 
         **Bearbeiten**
-        - ⌘/ Kommentar umschalten · ⌘] Einrücken · ⌘[ Ausrücken
+        - ⌥⌘C Kommentar umschalten · ⌘] Einrücken · ⌘[ Ausrücken
         - ⌃⌘↑ ↓ Zeile verschieben · ⇧⌘D Duplizieren · ⌃⇧K Zeile löschen · ⌘J Zeilen verbinden
         - ⌥⎋ Wort vervollständigen · ⌃⇧S Snippet einfügen
 
@@ -289,7 +289,7 @@ enum HelpContent {
         - ⌘W Close Tab · ⇧⌘W Close Window · ⇧⌘T Reopen Last Closed
 
         **Edit**
-        - ⌘/ Toggle Comment · ⌘] Indent · ⌘[ Outdent
+        - ⌥⌘C Toggle Comment · ⌘] Indent · ⌘[ Outdent
         - ⌃⌘↑ ↓ Move Line · ⇧⌘D Duplicate · ⌃⇧K Delete Line · ⌘J Join Lines
         - ⌥⎋ Complete Word · ⌃⇧S Insert Snippet
 
