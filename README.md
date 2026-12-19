@@ -17,8 +17,9 @@ Download the latest `.dmg` from the Releases page, drag Nucleon to Applications,
 
 Eigene Builds und Veröffentlichen: [docs/RELEASE.md](docs/RELEASE.md). Testplan: [docs/TESTPLAN.md](docs/TESTPLAN.md).
 
-> Status: früh. Der Code entsteht ohne Mac-Compiler und wird laufend auf dem Mac getestet;
+> Status: Version 1.0. Der Funktionsumfang steht im [Testplan](docs/TESTPLAN.md) und ist darin durchgeprüft.
 > Fehler bitte als [Issue](https://github.com/moestaverne77/nucleon/issues/new) melden.
+> Bekannte Einschränkungen stehen weiter unten im Abschnitt „Bekannte Einschränkungen“.
 
 ## Starten
 
@@ -68,8 +69,8 @@ Das Projekt wird nicht eingecheckt; Änderungen an Einstellungen gehören in `pr
 
 Nach Atoms `menus/darwin.cson`: Nucleon, Datei, Bearbeiten, Darstellung, Auswahl, Suchen, Fenster, Hilfe.
 Undo/Redo, Zwischenablage, Vollbild, Seitenleiste, Fenster-Menü und Dienste liefert das System.
-Nicht übernommen, weil es dafür noch keine Funktion gibt: Packages, Folding, Developer-Menü,
-Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
+Nicht übernommen, weil es dafür keine Funktion gibt: Packages, Developer-Menü,
+Konfigurationsdateien (Config, Init Script, Keymap, Stylesheet).
 
 ## Editor-Funktionen
 
@@ -77,12 +78,14 @@ Konfigurations-Dateien (Config, Init Script, Keymap, Snippets, Stylesheet).
 - **Zeilennummern** und **Git-Markierungen** (grün neu, orange geändert, rot gelöscht gegenüber `HEAD`). Die Markierungen aktualisieren sich beim Öffnen und Speichern, nicht beim Tippen. Beides ist in den Einstellungen abschaltbar.
 - **Projektsuche:** Groß-/Kleinschreibung, regulärer Ausdruck, ganze Wörter, „Alle ersetzen“. Übersprungen werden Binärdateien, Dateien über 2 MB und offene Dokumente mit ungesicherten Änderungen. Ersetzen schreibt direkt auf die Platte.
 - **Mehrere Fenster** (⇧⌘N): jedes mit eigenem Projekt. Offene Dateien, Bereiche und Projekt werden pro Fenster gesichert und beim Start wiederhergestellt. Ungesicherte Texte und unbenannte Dateien werden nicht wiederhergestellt.
-- **Bereiche teilen:** beliebig verschachtelt. Teilen *verschiebt* den aktiven Tab in den neuen Bereich (hat der Bereich nur einen Tab, bleibt er auch im alten). *Darstellung → Bereiche → Teilen und Kopieren* lässt den Tab in beiden Bereichen offen; beide teilen sich denselben Text. Tabs lassen sich mit der Maus in einen anderen Bereich ziehen. Passen die Tabs nicht mehr in die Zeile, erscheint rechts ein Menü mit allen Tabs. Leere Bereiche schließen sich.
+- **Bereiche teilen:** beliebig verschachtelt. Teilen *verschiebt* den aktiven Tab in den neuen Bereich (hat der Bereich nur einen Tab, bleibt er auch im alten). *Darstellung → Bereiche → Teilen und Kopieren* lässt den Tab in beiden Bereichen offen; beide teilen sich denselben Text. Tabs lassen sich mit der Maus in einen anderen Bereich ziehen. Passen die Tabs nicht mehr in die Zeile, lassen sie sich mit Pfeilen, per Trackpad oder über ein Menü mit den verdeckten Tabs erreichen. Leere Bereiche schließen sich.
 - **Klammerabgleich:** zusammengehörige `()`, `[]`, `{}` werden hervorgehoben (ohne Rücksicht auf Strings und Kommentare).
-- **Mehrfachauswahl:** nutzt die mehrfachen Auswahlbereiche von `NSTextView`; Tippen, Löschen und Einfügen wirken an allen Cursorn.
+- **Mehrfachauswahl:** eigene Verwaltung der Cursor (`NSTextView` fasst leere Auswahlen sonst zusammen); Tippen, Löschen und Einfügen wirken an allen Cursorn.
+- **Änderungen von außen:** Wechselst du aus einer anderen App zurück, lädt Nucleon geänderte Dateien neu. Hast du ungesicherte Änderungen, fragt es nach.
+- **Große Dateien** öffnen zügig (das Layout wird nur für den sichtbaren Teil berechnet); beim Öffnen erscheint eine Anzeige.
 - **Sichern-Abfrage** beim Schließen eines Tabs oder Bereichs, beim Öffnen eines anderen Ordners und beim Beenden. Das gilt auch für das Schließen eines Fensters (rote Taste, ⇧⌘W).
 
-- **Dateibaum:** Rechtsklick auf Datei oder Ordner: neue Datei, neuer Ordner, umbenennen (offene Tabs folgen), duplizieren, im Finder zeigen, Pfad kopieren, in den Papierkorb legen. Der Baum lädt neu, wenn du zu Nucleon zurückkehrst.
+- **Dateibaum:** Öffnen per Doppelklick, Umbenennen direkt im Baum (Return). Rechtsklick auf Datei oder Ordner: neue Datei, neuer Ordner, umbenennen (offene Tabs folgen), duplizieren, im Finder zeigen, Pfad kopieren, in den Papierkorb legen. Der Baum lädt neu, wenn du zu Nucleon zurückkehrst.
 - **Symbole (⌘R):** Funktionen, Klassen und Überschriften der Datei, regelbasiert für Swift, JS/TS, Python, Ruby, Go, Rust, Java/Kotlin/C#, Shell und Markdown.
 - **Statusleiste:** Klick auf die Sprache wählt eine andere Hervorhebung, Klick auf LF/CRLF wandelt die Zeilenenden um (setzt Cursor und Undo-Verlauf zurück). Die Kodierung wird nur angezeigt.
 - **Markdown-Vorschau (⌃⇧M):** öffnet einen Bereich rechts mit der Vorschau, die sich beim Tippen aktualisiert. Eigener kleiner Umsetzer, keine Tabellen, keine Bilder, kein HTML; JavaScript ist abgeschaltet, Links öffnen im Browser.
@@ -112,14 +115,15 @@ Das Xcode-Projekt nutzt den fertigen Asset-Katalog `Assets/Assets.xcassets`. Neu
 6. **Barrierefreiheit:** Symbol-Buttons mit Label/Help, semantische Farben, Tastaturbedienung, kein Verlass auf Transparenz.
 7. **Quellen:** `SKILL.md` und `references/` aus github/awesome-copilot. Das Figma-Kit und die macOS-27-SDK-Symbole wurden nicht geprüft.
 
-## Offen
+## Bekannte Einschränkungen
 
-- Syntax-Highlighting ist regelbasiert (Regex, siehe `SyntaxHighlighter.swift`) und deckt Swift, JS/TS, Python, Ruby, Go, Rust, C-Familie, Shell, YAML/TOML, JSON und CSS ab. Tree-sitter wäre die genauere Ausbaustufe.
-- Zeilennummern, Split-Panes
-- Mehrere Fenster (Workspace ist aktuell ein gemeinsamer Zustand)
-- Dateibaum-Live-Updates (FSEvents), Suche im Projekt, Git-Status
-- Pakete/Themes aus Atom laufen nicht; ein neues Erweiterungsmodell wäre eine eigene Entscheidung
-- Prüfen in Hell/Dunkel, inaktivem Fenster, Reduce Transparency, VoiceOver
+- **Faltung** ist bei Dateien über etwa 400.000 Zeichen abgeschaltet, damit große Dateien flüssig bleiben.
+- **Projektsuche** überspringt Dateien über 2 MB.
+- **Tastenkürzel** mit ⇧ und Pfeiltaste kommen auf manchen Tastaturen nicht an; die Befehle stehen auch in den Menüs. Kürzel mit `[`, `]` oder `/` brauchen auf der deutschen Tastatur Zusatztasten.
+- **Systemmenüs** (Bearbeiten, Fenster, Hilfe) wechseln die Sprache erst nach einem Neustart.
+- **Syntaxfärbung:** Tree-sitter für 14 Sprachen (siehe unten); C#, C++, Ruby, PHP und Markdown nutzen die Regex-Färbung. Dateien über 1,5 MB (Tree-sitter) bzw. 400 KB (Regex) werden nicht eingefärbt.
+- **Markdown-Vorschau:** eigener kleiner Umsetzer ohne Tabellen, Bilder und HTML.
+- Atom-Pakete und -Themes laufen nicht; ein Erweiterungsmodell wäre eine eigene Entscheidung.
 
 ## Download und Veröffentlichen
 
