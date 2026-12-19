@@ -141,7 +141,9 @@ private struct EditorSettings: View {
                 }
                 NumberStepper(title: L("Bevorzugte Zeilenlänge"), value: intBinding($preferredLength), range: 20...400)
                     .disabled(!(wrapLines && wrapAtPreferred))
-                NumberStepper(title: L("Hilfslinie bei Spalte"), value: intBinding($guideColumn), range: 0...400, zeroLabel: L("aus"))
+                Toggle(L("Hilfslinie anzeigen"), isOn: Binding(get: { guideColumn > 0 }, set: { guideColumn = $0 ? 80 : 0 }))
+                NumberStepper(title: L("Hilfslinie bei Spalte"), value: intBinding($guideColumn), range: 1...400)
+                    .disabled(guideColumn == 0)
                 Toggle(L("Zeilennummern anzeigen"), isOn: $showLineNumbers)
                 Toggle(L("Git-Änderungen in der Randspalte"), isOn: $showGitMarks)
             }
