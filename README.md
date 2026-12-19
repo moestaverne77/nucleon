@@ -19,7 +19,7 @@ Eigene Builds und Veröffentlichen: [docs/RELEASE.md](docs/RELEASE.md). Testplan
 
 > Status: Version 1.0. Der Funktionsumfang steht im [Testplan](docs/TESTPLAN.md) und ist darin durchgeprüft.
 > Fehler bitte als [Issue](https://github.com/moestaverne77/nucleon/issues/new) melden.
-> Bekannte Einschränkungen stehen am Ende dieser Datei.
+> Bekannte Einschränkungen stehen weiter unten im Abschnitt „Bekannte Einschränkungen“.
 
 ## Starten
 
