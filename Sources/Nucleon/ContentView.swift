@@ -74,6 +74,7 @@ struct ContentView: View {
         // Dateibaum nachladen, wenn man aus einer anderen App zurückkommt (Dateien können sich geändert haben).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             workspace.reloadTree()
+            workspace.checkExternalChanges()
         }
         // Autosave beim Verlassen der App (Einstellung).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in

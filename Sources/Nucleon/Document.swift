@@ -43,6 +43,12 @@ final class Document: Identifiable {
     /// die Ansicht nicht auf Zeile 1 zurücksetzt.
     struct ViewState { var scrollY: CGFloat; var selection: NSRange }
     @ObservationIgnored var viewStates: [UUID: ViewState] = [:]
+    /// Änderungsdatum der Datei beim letzten Lesen oder Schreiben: erkennt Änderungen von außen.
+    @ObservationIgnored var diskDate: Date?
+
+    static func modificationDate(of url: URL) -> Date? {
+        (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
 
     var text: String { _ = revision; return storage.string }
     var name: String { url?.lastPathComponent ?? L("Unbenannt") }
@@ -86,6 +92,7 @@ final class Document: Identifiable {
         self.encoding = enc
         self.storage = NSTextStorage(string: string)
         self.lineEnding = string.contains("\r\n") ? "CRLF" : "LF"
+        self.diskDate = Document.modificationDate(of: url)
     }
 
     /// Leeres, noch nicht gespeichertes Dokument.
@@ -150,6 +157,7 @@ final class Document: Identifiable {
         storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: string)
         isDirty = false
         revision += 1
+        diskDate = Document.modificationDate(of: url)
         Recovery.discard(self)
     }
 
@@ -162,6 +170,8 @@ final class Document: Identifiable {
         storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: string)
         isDirty = false
         revision += 1
+        diskDate = Document.modificationDate(of: url)
+        Recovery.discard(self)
     }
 
     /// Cursorposition einer Ansicht für die Statusleiste des Bereichs.

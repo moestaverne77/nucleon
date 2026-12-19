@@ -238,11 +238,39 @@ final class Workspace {
                 return
             }
             try data.write(to: url, options: .atomic)
+            doc.diskDate = Document.modificationDate(of: url)
             doc.isDirty = false
             Recovery.discard(doc)
             refreshGit(doc)
         } catch {
             errorMessage = L("Speichern fehlgeschlagen: %@", error.localizedDescription)
+        }
+    }
+
+    // MARK: Änderungen von außen
+
+    /// Wird beim Zurückwechseln in die App aufgerufen: Dateien, die anderswo geändert wurden, neu laden.
+    /// Ungesicherte Änderungen werden nie stillschweigend überschrieben; dann fragt Nucleon nach.
+    func checkExternalChanges() {
+        for doc in documents {
+            guard let url = doc.url, let current = Document.modificationDate(of: url),
+                  let known = doc.diskDate, current != known else { continue }
+            if !doc.isDirty {
+                try? doc.reloadFromDisk()
+                refreshGit(doc)
+            } else {
+                doc.diskDate = current
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = L("„%@“ wurde außerhalb von Nucleon geändert.", doc.name)
+                alert.informativeText = L("Du hast hier ungesicherte Änderungen. Soll die Datei von der Festplatte neu geladen werden? Deine Änderungen gehen dann verloren.")
+                alert.addButton(withTitle: L("Meine Fassung behalten"))
+                alert.addButton(withTitle: L("Neu laden"))
+                if alert.runModal() == .alertSecondButtonReturn {
+                    try? doc.reloadFromDisk()
+                    refreshGit(doc)
+                }
+            }
         }
     }
 
