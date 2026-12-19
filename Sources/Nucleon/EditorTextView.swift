@@ -272,6 +272,26 @@ struct EditorTextView: NSViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
         }
 
+        /// Vorschläge: Wörter aus dem Dokument, häufige zuerst. Von Hand (⌥⎋) kommen sonst auch Wörterbuchwörter dazu.
+        func textView(_ textView: NSTextView, completions words: [String], forPartialWordRange charRange: NSRange,
+                      indexOfSelectedItem index: UnsafeMutablePointer<Int>?) -> [String] {
+            let ns = textView.string as NSString
+            guard charRange.location != NSNotFound, NSMaxRange(charRange) <= ns.length else { return words }
+            let prefix = ns.substring(with: charRange)
+            var found: [String: Int] = [:]
+            if ns.length < 600_000, let regex = try? NSRegularExpression(pattern: "[\\p{L}_][\\p{L}\\p{N}_]*") {
+                regex.enumerateMatches(in: textView.string, range: NSRange(location: 0, length: ns.length)) { match, _, _ in
+                    guard let range = match?.range, range.length > prefix.count, range.location != charRange.location else { return }
+                    let word = ns.substring(with: range)
+                    if word.range(of: prefix, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil { found[word, default: 0] += 1 }
+                }
+            }
+            let ranked = found.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key.localizedCaseInsensitiveCompare($1.key) == .orderedAscending }
+                .prefix(30).map(\.key)
+            if (textView as? FocusingTextView)?.suggestingAutomatically == true { return Array(ranked) }
+            return ranked.isEmpty ? words : Array(ranked) + words.filter { !ranked.contains($0) }
+        }
+
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
             pane.cursor = document.cursorInfo(in: tv)

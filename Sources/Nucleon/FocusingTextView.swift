@@ -341,7 +341,40 @@ final class FocusingTextView: NSTextView {
 
     // MARK: Klammern und Anführungszeichen (bracket-matcher)
 
+    // MARK: Wörter vorschlagen (autocomplete-plus)
+
+    /// Ist `true`, solange die automatisch ausgelöste Liste aufgebaut wird: dann nur Wörter aus dem Dokument, keine Wörterbuchwörter.
+    var suggestingAutomatically = false
+    private var suggestWork: DispatchWorkItem?
+
+    private func scheduleSuggest(afterTyping typed: String) {
+        suggestWork?.cancel()
+        guard Prefs.bool("autoSuggest"), typed.count == 1, let c = typed.unicodeScalars.first,
+              CharacterSet.alphanumerics.contains(c) || c == "_",
+              allRanges.count == 1, selectedRange().length == 0, session == nil else { return }
+        let caret = selectedRange().location
+        let ns = string as NSString
+        // Nur am Ende eines Wortes, mit mindestens drei Zeichen davor.
+        if caret < ns.length, let next = Optional(ns.character(at: caret)), let u = Unicode.Scalar(next),
+           CharacterSet.alphanumerics.contains(u) || u == "_" { return }
+        var start = caret
+        while start > 0, let u = Unicode.Scalar(ns.character(at: start - 1)),
+              CharacterSet.alphanumerics.contains(u) || u == "_" { start -= 1 }
+        guard caret - start >= 3 else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.selectedRange().location == caret, self.window?.firstResponder === self else { return }
+            self.suggestingAutomatically = true
+            self.complete(nil)
+            self.suggestingAutomatically = false
+        }
+        suggestWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+    }
+
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        let typedText = replacementRange.location == NSNotFound
+            ? ((insertString as? String) ?? (insertString as? NSAttributedString)?.string) : nil
+        defer { if let typedText { scheduleSuggest(afterTyping: typedText) } }
         if allRanges.count > 1, replacementRange.location == NSNotFound,
            let typed = (insertString as? String) ?? (insertString as? NSAttributedString)?.string {
             editAllRanges { ($0, typed) }

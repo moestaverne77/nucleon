@@ -140,7 +140,7 @@ private let englishStrings: [String: String] = [
     "Automatisch": "Automatic", "Leerzeichen": "Spaces", "Tabulatoren": "Tabs", "Weiche Tabs, wenn nichts erkannt wird": "Soft tabs when nothing is detected",
     "Einrückung bei neuer Zeile übernehmen": "Keep indentation on new lines", "Bei bevorzugter Zeilenlänge umbrechen": "Wrap at preferred line length",
     "Bevorzugte Zeilenlänge": "Preferred line length", "Hilfslinie bei Spalte": "Guide at column", "aus": "off", "Klammern": "Brackets",
-    "Klammern automatisch schließen": "Close brackets automatically", "Anführungszeichen automatisch schließen": "Close quotes automatically",
+    "Klammern automatisch schließen": "Close brackets automatically", "Vervollständigung": "Completion", "Wörter beim Tippen vorschlagen": "Suggest words while typing", "Schlägt Wörter aus der geöffneten Datei vor. Return oder Tab übernimmt, Esc schließt. Von Hand: ⌥⎋.": "Suggests words from the open file. Return or Tab accepts, Esc dismisses. Manually: ⌥⎋.", "Anführungszeichen automatisch schließen": "Close quotes automatically",
     "Auswahl beim Tippen einer Klammer einfassen": "Wrap selection when typing a bracket", "Sonstiges": "Other", 
     "Beim Speichern": "When Saving", "Zwei Leerzeichen als Zeilenumbruch in Markdown behalten": "Keep two trailing spaces as line break in Markdown",
     "Zeilen nur aus Leerzeichen nicht anfassen": "Leave whitespace-only lines alone",

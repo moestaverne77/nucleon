@@ -33,6 +33,8 @@ enum Prefs {
         "autocompleteBrackets": true,
         "autocompleteSmartQuotes": true,
         "wrapSelectionsInBrackets": true,
+        // autocomplete-plus: Wörter aus dem Dokument beim Tippen vorschlagen
+        "autoSuggest": true,
         // autosave, status-bar, tree-view, core
         "autosave": false,
         "cursorPositionFormat": "%L:%C",

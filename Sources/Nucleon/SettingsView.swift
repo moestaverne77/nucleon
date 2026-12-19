@@ -90,6 +90,7 @@ private struct EditorSettings: View {
     @AppStorage("autocompleteSmartQuotes") private var smartQuotes = true
     @AppStorage("wrapSelectionsInBrackets") private var wrapSelections = true
     @AppStorage("spellCheck") private var spellCheck = false
+    @AppStorage("autoSuggest") private var autoSuggest = true
 
     var body: some View {
         Form {
@@ -132,6 +133,12 @@ private struct EditorSettings: View {
                 Toggle(L("Klammern automatisch schließen"), isOn: $autocompleteBrackets)
                 Toggle(L("Anführungszeichen automatisch schließen"), isOn: $smartQuotes)
                 Toggle(L("Auswahl beim Tippen einer Klammer einfassen"), isOn: $wrapSelections)
+            }
+            Section(L("Vervollständigung")) {
+                Toggle(L("Wörter beim Tippen vorschlagen"), isOn: $autoSuggest)
+                Text(L("Schlägt Wörter aus der geöffneten Datei vor. Return oder Tab übernimmt, Esc schließt. Von Hand: ⌥⎋."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
             Section(L("Sonstiges")) {
                 Toggle(L("Rechtschreibung während des Tippens prüfen"), isOn: $spellCheck)
