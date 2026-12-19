@@ -112,14 +112,14 @@ private struct TabStrip: View {
 
     /// Mindestbreite eines Tabs, bevor er aus der Zeile rutscht. Davor werden lange Namen gekürzt (wie in Xcode oder Safari).
     private static let minTabWidth: CGFloat = 110
-    /// Platz rechts für Pfeile und Überlauf-Menü.
-    private static let controlsWidth: CGFloat = 112
+    /// Platz rechts für Pfeile und Überlauf-Menü (wird nach dem ersten Zeichnen gemessen).
+    @State private var controlsWidth: CGFloat = 100
 
     /// Erster sichtbarer Tab. Die Leiste lässt sich verschieben (Pfeile, Trackpad, Mausrad).
     @State private var start = 0
     @State private var scrollAccumulator: CGFloat = 0
 
-    private var budget: CGFloat { availableWidth - leading - (overflows ? Self.controlsWidth : 0) }
+    private var budget: CGFloat { availableWidth - leading - (overflows ? controlsWidth : 0) }
 
     /// Welche Tabs ab `from` in die Zeile passen (mindestens einer) und wie breit sie höchstens sind.
     private func window(from: Int) -> (indices: [Int], cap: CGFloat) {
@@ -177,8 +177,18 @@ private struct TabStrip: View {
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.leading, leading)
-                .frame(width: overflows ? max(0, availableWidth - Self.controlsWidth + 8) : nil, alignment: .leading)
+                .frame(width: overflows ? max(0, availableWidth - controlsWidth) : nil, alignment: .leading)
                 .clipped()
+                // Weicher Rand statt harter Kante, wo der angeschnittene Tab unter den Pfeilen endet.
+                .mask {
+                    HStack(spacing: 0) {
+                        Rectangle()
+                        if overflows && canRight {
+                            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: 40)
+                        }
+                    }
+                }
             }
             // Unsichtbare Messkopie aller Tabs, damit die Breiten auch der ausgeblendeten Tabs bekannt sind.
             .background(alignment: .leading) {
@@ -241,7 +251,11 @@ private struct TabStrip: View {
                     .buttonStyle(.borderless)
                     .padding(.horizontal, 8)
                     .frame(height: 30)
-                    .background(.bar)
+                    .background(GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { controlsWidth = proxy.size.width }
+                            .onChange(of: proxy.size.width) { _, width in controlsWidth = width }
+                    })
                 }
             }
             .onChange(of: pane.activeID) { _, _ in revealActive() }
