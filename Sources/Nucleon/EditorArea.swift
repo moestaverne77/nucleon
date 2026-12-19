@@ -119,7 +119,10 @@ private struct TabStrip: View {
     @State private var start = 0
     @State private var scrollAccumulator: CGFloat = 0
 
-    private var budget: CGFloat { availableWidth - leading - (overflows ? controlsWidth : 0) }
+    /// So viel vom vorherigen Tab schaut links neben der Trennlinie herein, wenn die Leiste verschoben ist.
+    private static let peek: CGFloat = 44
+    private var leftPeek: CGFloat { overflows && start > 0 ? Self.peek : 0 }
+    private var budget: CGFloat { availableWidth - leading - (overflows ? controlsWidth : 0) - leftPeek }
 
     /// Welche Tabs ab `from` in die Zeile passen (mindestens einer) und wie breit sie höchstens sind.
     private func window(from: Int) -> (indices: [Int], cap: CGFloat) {
@@ -169,9 +172,8 @@ private struct TabStrip: View {
             .frame(maxWidth: .infinity)
             .frame(height: 30)
             .overlay(alignment: .leading) {
-                // Sichtbare Tabs; der Tab beginnt an der Trennlinie der Zeilennummern-Spalte.
-                // Der nächste Tab schaut rechts zur Hälfte herein und wird an den Pfeilen abgeschnitten;
-                // links schaut der vorherige in den freien Raum neben der Zeilennummern-Spalte.
+                // Die Tabs beginnen an der Trennlinie der Zeilennummern-Spalte. Der nächste Tab schaut rechts zur Hälfte
+                // herein und wird an den Pfeilen abgeschnitten; links schaut der vorherige rechts neben der Trennlinie herein.
                 let shown = overflows && canRight ? indices + [(indices.last ?? 0) + 1] : indices
                 let previous: Document? = canLeft && (indices.first ?? 0) > 0 ? docs[(indices.first ?? 0) - 1] : nil
                 let previousWidth = previous.map { min(widths[$0.id] ?? 0, cap) } ?? 0
@@ -180,9 +182,8 @@ private struct TabStrip: View {
                     ForEach(shown.filter { docs.indices.contains($0) }.map { docs[$0] }) { doc in tab(doc, cap: cap) }
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .offset(x: -previousWidth)
-                .padding(.leading, leading)
-                .frame(width: overflows ? max(0, availableWidth - controlsWidth) : nil, alignment: .leading)
+                .offset(x: previous == nil ? 0 : Self.peek - previousWidth)
+                .frame(width: overflows ? max(0, availableWidth - controlsWidth - leading) : nil, alignment: .leading)
                 .clipped()
                 // Weicher Rand statt harter Kante, wo der angeschnittene Tab unter den Pfeilen endet.
                 .mask {
@@ -198,6 +199,7 @@ private struct TabStrip: View {
                         }
                     }
                 }
+                .padding(.leading, leading)
             }
             // Unsichtbare Messkopie aller Tabs, damit die Breiten auch der ausgeblendeten Tabs bekannt sind.
             .background(alignment: .leading) {
