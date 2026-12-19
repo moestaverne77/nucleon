@@ -552,6 +552,34 @@ final class FocusingTextView: NSTextView {
         if remaining.count != folds.count { applyFolds(remaining) }
     }
 
+    /// Vor jeder Eingabe: berührt der Cursor einen gefalteten Block, wird zuerst aufgefaltet und das Layout fertig gemacht.
+    /// So läuft die eigentliche Änderung auf einem stabilen Layout und nicht mitten in dessen Umbau.
+    private func prepareForEdit() {
+        guard !currentFolds.isEmpty else { return }
+        selectedRanges.forEach { unfoldIntersecting($0.rangeValue, editing: true) }
+        if let layout = layoutManager, let container = textContainer {
+            layout.ensureGlyphs(forCharacterRange: NSRange(location: 0, length: (string as NSString).length))
+            layout.ensureLayout(for: container)
+        }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if !currentFolds.isEmpty {
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if !flags.contains(.command), !flags.contains(.control) {
+                let editKeys: Set<UInt16> = [51, 117, 36, 76, 48]          // Rücktaste, Entf, Return, Enter, Tab
+                let scalar = event.characters?.unicodeScalars.first?.value ?? 0
+                let printable = scalar >= 0x20 && !(0xF700...0xF8FF).contains(scalar) && scalar != 0x7F
+                if editKeys.contains(event.keyCode) || printable { prepareForEdit() }
+            }
+        }
+        super.keyDown(with: event)
+    }
+
+    override func paste(_ sender: Any?) { prepareForEdit(); super.paste(sender) }
+    override func cut(_ sender: Any?) { prepareForEdit(); super.cut(sender) }
+    override func delete(_ sender: Any?) { prepareForEdit(); super.delete(sender) }
+
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
         unfoldIntersecting(affectedCharRange, editing: true)
         return super.shouldChangeText(in: affectedCharRange, replacementString: replacementString)
