@@ -191,10 +191,7 @@ struct EditorTextView: NSViewRepresentable {
             scroll.contentView.postsBoundsChangedNotifications = true
             boundsObserver = NotificationCenter.default.addObserver(
                 forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: .main
-            ) { [weak self] _ in
-                self?.keepOrigin()
-                self?.saveViewState()
-            }
+            ) { [weak self] _ in self?.saveViewState() }
             highlight()
             // Änderungen am gemeinsamen Textspeicher (auch aus einer anderen Ansicht) markieren und neu einfärben.
             observer = NotificationCenter.default.addObserver(
@@ -209,22 +206,6 @@ struct EditorTextView: NSViewRepresentable {
                 (self.textView as? FocusingTextView)?.adjustFolds(editedRange: self.document.storage.editedRange,
                                                                     delta: self.document.storage.changeInLength)
                 self.scheduleHighlight()
-            }
-        }
-
-        /// Ohne waagerechte Bildlaufleiste (Zeilenumbruch) darf der Inhalt nie seitwärts verrutschen,
-        /// und der Inhalt beginnt nie oberhalb des Textanfangs.
-        private func keepOrigin() {
-            guard let scroll = scrollView else { return }
-            let clip = scroll.contentView
-            let inset = scroll.contentInsets
-            let origin = clip.bounds.origin
-            // Die Zeilennummern-Spalte liegt als Einzug über dem Inhalt: der Ursprung steht dann bei -Einzug, nicht bei 0.
-            let x = scroll.hasHorizontalScroller ? origin.x : -inset.left
-            let y = max(-inset.top, origin.y)
-            if abs(x - origin.x) > 0.5 || abs(y - origin.y) > 0.5 {
-                clip.scroll(to: NSPoint(x: x, y: y))
-                scroll.reflectScrolledClipView(clip)
             }
         }
 
@@ -247,8 +228,10 @@ struct EditorTextView: NSViewRepresentable {
                 tv.layoutManager?.ensureLayout(for: container)
                 let inset = scroll.contentInsets
                 let maxOffset = max(0, tv.frame.height + inset.top + inset.bottom - scroll.contentView.bounds.height)
-                // Ganz links beginnen (Ursprung = -Einzug der Zeilennummern-Spalte); setSelectedRange kann sonst seitwärts scrollen.
-                scroll.contentView.scroll(to: NSPoint(x: -inset.left, y: max(0, min(saved.scrollY, maxOffset)) - inset.top))
+                // Nur die Höhe setzen. Die waagerechte Lage bestimmt AppKit selbst (die Zeilennummern-Spalte
+                // liegt über dem Inhalt, der Ursprung steht deshalb nicht bei 0). Ein festes x verschob den Text unter die Spalte.
+                let keepX = scroll.contentView.bounds.origin.x
+                scroll.contentView.scroll(to: NSPoint(x: keepX, y: max(0, min(saved.scrollY, maxOffset)) - inset.top))
                 scroll.reflectScrolledClipView(scroll.contentView)
             }
             DispatchQueue.main.async { apply() }
