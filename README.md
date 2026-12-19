@@ -56,7 +56,7 @@ Das Projekt wird nicht eingecheckt; Änderungen an Einstellungen gehören in `pr
 | ⌘F / ⌥⌘F / ⌘G | Suchen / Ersetzen / Nächster Treffer |
 | ⇧⌘F | In Projekt suchen (mit „Alle ersetzen“) |
 | ⌘D / ⌥⌘A | Nächstes / alle Vorkommen auswählen (Mehrfachauswahl) |
-| ⌥⇧⌘↑ / ⌥⇧⌘↓ | Cursor in Zeile darüber / darunter hinzufügen |
+| ⌃⌥⌘↑ / ⌃⌥⌘↓ | Cursor in Zeile darüber / darunter hinzufügen |
 | ⇧⌘L | Auswahl in Zeilen teilen |
 | ⌥⌘←↑↓→ | Bereich teilen (Dokument wird kopiert) |
 | ⌃⌥← / ⌃⌥→ | Vorheriger / nächster Bereich |
