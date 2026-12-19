@@ -109,41 +109,49 @@ private struct TabStrip: View {
     /// Die Tabs passen nicht mehr in die Zeile.
     private var overflows: Bool { availableWidth > 0 && contentWidth + leading > availableWidth }
 
-    /// Welche Tabs in der Zeile Platz haben: der aktive immer, dazu die übrigen in Reihenfolge, solange es reicht.
-    private var visibleIDs: Set<UUID> {
-        guard overflows else { return Set(pane.documents.map(\.id)) }
-        let budget = availableWidth - leading - 34          // 34 pt für das Überlauf-Menü
+    /// Mindestbreite eines Tabs, bevor er ins Überlauf-Menü wandert. Davor werden lange Namen gekürzt (wie in Xcode oder Safari).
+    private static let minTabWidth: CGFloat = 110
+
+    /// Welche Tabs in der Zeile Platz haben und wie breit sie höchstens sind: der aktive immer, dazu die übrigen
+    /// in Reihenfolge, solange sie mindestens `minTabWidth` bekommen.
+    private var layout: (visible: Set<UUID>, cap: CGFloat) {
+        guard overflows else { return (Set(pane.documents.map(\.id)), 220) }
+        let budget = availableWidth - leading - 56          // Platz für das Überlauf-Menü mit Zähler
+        func floorWidth(_ id: UUID) -> CGFloat { min(widths[id] ?? 0, Self.minTabWidth) }
         var ids = Set<UUID>()
         var used: CGFloat = 0
         if let active = pane.activeID {
             ids.insert(active)
-            used += widths[active] ?? 0
+            used += floorWidth(active)
         }
         for doc in pane.documents where !ids.contains(doc.id) {
-            let width = widths[doc.id] ?? 0
+            let width = floorWidth(doc.id)
             if used + width > budget { break }
             ids.insert(doc.id)
             used += width
         }
-        return ids
+        // Die sichtbaren Tabs teilen sich den Platz; kürzere behalten ihre natürliche Breite.
+        let natural = ids.reduce(CGFloat(0)) { $0 + (widths[$1] ?? 0) }
+        let cap = natural <= budget ? 220 : max(Self.minTabWidth, budget / CGFloat(max(1, ids.count)))
+        return (ids, cap)
     }
 
-    private func tab(_ doc: Document) -> some View {
-        TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused)
+    private func tab(_ doc: Document, cap: CGFloat = 220) -> some View {
+        TabItem(pane: pane, doc: doc, isActive: doc.id == pane.activeID, paneIsFocused: paneIsFocused, maxWidth: cap)
     }
 
     var body: some View {
         // Feste Zeile statt ScrollView: eine ScrollView verschiebt ihren Inhalt unter die Titelleiste.
         // Die Tabs liegen als Overlay auf einer Fläche mit fester Höhe und beliebiger Breite: ihre Gesamtbreite
         // darf nie die Mindestbreite des Bereichs bestimmen, sonst quetscht eine lange Tab-Leiste die Seitenleiste zusammen.
-        let visible = visibleIDs
+        let (visible, cap) = layout
         Color.clear
             .frame(maxWidth: .infinity)
             .frame(height: 30)
             .overlay(alignment: .leading) {
                 // Sichtbare Tabs; der Tab beginnt an der Trennlinie der Zeilennummern-Spalte.
                 HStack(spacing: 0) {
-                    ForEach(pane.documents.filter { visible.contains($0.id) }) { doc in tab(doc) }
+                    ForEach(pane.documents.filter { visible.contains($0.id) }) { doc in tab(doc, cap: cap) }
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.leading, leading)
@@ -201,6 +209,7 @@ private struct TabItem: View {
     let doc: Document
     let isActive: Bool
     let paneIsFocused: Bool
+    var maxWidth: CGFloat = 220
     @State private var hovering = false
 
     var body: some View {
@@ -227,7 +236,7 @@ private struct TabItem: View {
             .accessibilityLabel(L("%@ schließen", doc.name))
         }
         .padding(.horizontal, 8)
-        .frame(maxWidth: 220)
+        .frame(maxWidth: maxWidth)
         .frame(height: 30)
         .background(isActive ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)) // Zustand, kein Container
         .onHover { hovering = $0 }
