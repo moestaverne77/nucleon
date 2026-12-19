@@ -156,7 +156,7 @@ struct EditorTextView: NSViewRepresentable {
 
     // MARK: Coordinator
 
-    final class Coordinator: NSObject, NSTextViewDelegate {
+    final class Coordinator: NSObject, NSTextViewDelegate, NSLayoutManagerDelegate {
         let document: Document
         let pane: Pane
         var matchBrackets = true
@@ -188,6 +188,7 @@ struct EditorTextView: NSViewRepresentable {
             self.textView = textView
             self.layoutManager = layoutManager
             self.scrollView = scroll
+            layoutManager.delegate = self
             scroll.contentView.postsBoundsChangedNotifications = true
             boundsObserver = NotificationCenter.default.addObserver(
                 forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: .main
@@ -239,6 +240,11 @@ struct EditorTextView: NSViewRepresentable {
                 apply()
                 self?.restoring = false
             }
+        }
+
+        /// Bei großen Dateien entsteht das Layout nach und nach im Hintergrund: Zeilennummern danach neu zeichnen.
+        func layoutManager(_ layoutManager: NSLayoutManager, didCompleteLayoutFor textContainer: NSTextContainer?, atEnd layoutFinishedFlag: Bool) {
+            scrollView?.verticalRulerView?.needsDisplay = true
         }
 
         func detach() {

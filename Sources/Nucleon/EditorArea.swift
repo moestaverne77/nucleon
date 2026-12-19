@@ -34,8 +34,9 @@ struct PaneTreeView: View {
 
 /// Linker Einzug für Tab-Leiste und Statusleiste: beginnt dort, wo der Text beginnt
 /// (Breite der Zeilennummern-Spalte plus Textrand). Ohne Zeilennummern bleibt ein kleiner Rand.
-private func textColumnInset(showsLineNumbers: Bool, fontSize: Double) -> CGFloat {
-    showsLineNumbers ? CGFloat(3) * CGFloat(fontSize * 0.62) + 22 + 8 : 12
+private func textColumnInset(showsLineNumbers: Bool, fontSize: Double, lines: Int = 0) -> CGFloat {
+    let digits = max(3, String(lines).count)           // dieselbe Rechnung wie in LineNumberRuler
+    return showsLineNumbers ? CGFloat(digits) * CGFloat(fontSize * 0.62) + 22 + 8 : 12
 }
 
 struct PaneView: View {
@@ -101,7 +102,7 @@ private struct TabStrip: View {
     @State private var availableWidth: CGFloat = 0
 
     private var leading: CGFloat {
-        max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize) - 8, 0)
+        max(textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize, lines: pane.active?.lineCount ?? 0) - 8, 0)
     }
 
     private var contentWidth: CGFloat { pane.documents.reduce(0) { $0 + (widths[$1.id] ?? 0) } }
@@ -446,7 +447,7 @@ private struct StatusBar: View {
         }
         .font(.caption)
         .foregroundStyle(.secondary)
-        .padding(.leading, textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize))
+        .padding(.leading, textColumnInset(showsLineNumbers: showLineNumbers, fontSize: fontSize, lines: document.lineCount))
         .padding(.trailing, 12)
         .frame(height: 22)
     }

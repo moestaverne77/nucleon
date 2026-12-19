@@ -27,6 +27,18 @@ final class Document: Identifiable {
 
     let storage: NSTextStorage
 
+    @ObservationIgnored private var lineCache: (revision: Int, length: Int, count: Int)?
+    /// Anzahl der Zeilen (für die Breite der Zeilennummern-Spalte). Wird je Textstand nur einmal gezählt.
+    var lineCount: Int {
+        _ = revision
+        let ns = storage.string as NSString
+        if let cache = lineCache, cache.revision == revision, cache.length == ns.length { return cache.count }
+        var count = 1
+        for i in 0..<ns.length where ns.character(at: i) == 10 { count += 1 }
+        lineCache = (revision, ns.length, count)
+        return count
+    }
+
     /// Scrollposition und Auswahl je Bereich (Pane-ID), damit ein Tab-Wechsel, Teilen oder Verschieben
     /// die Ansicht nicht auf Zeile 1 zurücksetzt.
     struct ViewState { var scrollY: CGFloat; var selection: NSRange }
