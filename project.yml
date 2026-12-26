@@ -65,7 +65,7 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
-        NSHumanReadableCopyright: "Copyright © 2026 Moritz Hertel. MIT License."
+        NSHumanReadableCopyright: "Copyright © 2026 Moritz Hertel. MIT License with Commons Clause."
         # „Öffnen mit“ für beliebige Dateien und Ordner (Rang Alternate = wird nicht ungefragt Standard).
         CFBundleDocumentTypes:
           - CFBundleTypeName: Beliebige Datei

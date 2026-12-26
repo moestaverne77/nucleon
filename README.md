@@ -143,7 +143,11 @@ Grammatik. Alle anderen Sprachen nutzen weiter die Regex-Färbung.
 
 ## Lizenzen
 
-Nucleon steht unter der [MIT-Lizenz](LICENSE). Datenschutz: [PRIVACY.md](PRIVACY.md) (Nucleon sammelt keine Daten).
+Nucleon steht unter der [MIT-Lizenz mit Commons Clause](LICENSE). Du darfst den Code ansehen, nutzen, ändern und weitergeben, aber Nucleon oder ein im Wesentlichen darauf beruhendes Produkt nicht verkaufen. Bis zum 26.12.2026 veröffentlichte Versionen stehen weiterhin unter der reinen MIT-Lizenz. Die Commons Clause gilt nur für den eigenen Code von Nucleon, nicht für die Werke Dritter.
+
+*License: MIT with Commons Clause. You may view, use, modify and share the code, but you may not sell Nucleon or a product substantially based on it.*
+
+Datenschutz: [PRIVACY.md](PRIVACY.md) (Nucleon sammelt keine Daten).
 Nucleon nutzt Snippets und Farbschemata aus Atom (MIT), Tree-sitter und dessen Grammatiken (MIT) sowie SwiftTreeSitter (BSD-3).
 Die vollständigen Lizenztexte stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) und in der App unter *Hilfe → Lizenzen und Danksagung …*.
 Die Datei wird mit `python3 scripts/make_notices.py` aus `docs/licenses/` und `Grammars/LICENSES/` erzeugt.

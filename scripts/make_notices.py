@@ -41,7 +41,8 @@ for name, repo in grammars:
     components.append((f"tree-sitter-{name}", "Grammatik und Hervorhebungsregeln (" + name + ")",
                        "https://github.com/" + repo, gram / f"{name}.LICENSE"))
 
-intro = """Nucleon steht unter der MIT-Lizenz (Text unten). Es enthält oder verwendet außerdem die folgenden Werke Dritter. Ihre Lizenzen verlangen, dass der
+intro = """Nucleon steht unter der MIT-Lizenz mit Commons Clause (Text unten). Die Commons Clause gilt nur für den eigenen Code von Nucleon.
+Es enthält oder verwendet außerdem die folgenden Werke Dritter. Ihre Lizenzen verlangen, dass der
 Urheberrechtsvermerk und der Lizenztext mitgeliefert werden. Das geschieht hier.
 
 Nucleon ist unabhängig von Atom, GitHub und BBEdit. Die Namen werden nur zur Beschreibung der Herkunft genannt.

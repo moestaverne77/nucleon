@@ -69,12 +69,12 @@ Das Repository muss dafür öffentlich sein (oder die Seiten liegen woanders). S
 Nucleon ist ein schneller, nativer Texteditor für den Mac. Öffne einzelne Dateien oder ganze Ordner als Projekt, arbeite mit Tabs
 und geteilten Bereichen, falte Code, suche im ganzen Projekt und färbe Quelltext in vielen Sprachen ein. Dazu gibt es
 Mehrfachauswahl, Snippets, Markdown-Vorschau, Farbschemata, Zeilen- und Textwerkzeuge und einen Vergleich von Dateien.
-Nucleon ist kostenlos und quelloffen (MIT). Es sammelt keine Daten. Wenn es dir gefällt, kannst du die Entwicklung mit einem Trinkgeld unterstützen; dafür wird nichts freigeschaltet.
+Nucleon ist kostenlos, der Quellcode ist einsehbar (MIT-Lizenz mit Commons Clause). Es sammelt keine Daten. Wenn es dir gefällt, kannst du die Entwicklung mit einem Trinkgeld unterstützen; dafür wird nichts freigeschaltet.
 
 **Description (English):**
 Nucleon is a fast, native text editor for the Mac. Open single files or whole folders as a project, work with tabs and split panes,
 fold code, search the whole project and get syntax colouring for many languages. It also offers multiple cursors, snippets, a Markdown preview,
-colour schemes, line and text tools and a file comparison. Nucleon is free and open source (MIT) and collects no data.
+colour schemes, line and text tools and a file comparison. Nucleon is free, its source code is available to view (MIT with Commons Clause), and it collects no data.
 If you like it, you can support its development with an optional tip; nothing is unlocked by it.
 
 **Hinweise für das App-Review:** Die App öffnet beliebige Dateien über Öffnen-Dialog, Drag-and-drop und „Öffnen mit“ (Sandbox mit
